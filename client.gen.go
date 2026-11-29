@@ -18,6 +18,24 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for PublicAccountSshKeyDtoOwnerClass.
+const (
+	PublicAccountSshKeyDtoOwnerClassMember  PublicAccountSshKeyDtoOwnerClass = "member"
+	PublicAccountSshKeyDtoOwnerClassOutside PublicAccountSshKeyDtoOwnerClass = "outside"
+)
+
+// Valid indicates whether the value is a known member of the PublicAccountSshKeyDtoOwnerClass enum.
+func (e PublicAccountSshKeyDtoOwnerClass) Valid() bool {
+	switch e {
+	case PublicAccountSshKeyDtoOwnerClassMember:
+		return true
+	case PublicAccountSshKeyDtoOwnerClassOutside:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PublicActivityActorClass.
 const (
 	AUTOMATIC     PublicActivityActorClass = "AUTOMATIC"
@@ -461,6 +479,12 @@ type Cpu struct {
 	Cores *int32 `json:"cores,omitempty"`
 }
 
+// CursorPagePublicAccountSshKeyDto defines model for CursorPagePublicAccountSshKeyDto.
+type CursorPagePublicAccountSshKeyDto struct {
+	Data       *[]PublicAccountSshKeyDto `json:"data,omitempty"`
+	NextCursor *string                   `json:"nextCursor,omitempty"`
+}
+
 // CursorPagePublicActivityDto defines model for CursorPagePublicActivityDto.
 type CursorPagePublicActivityDto struct {
 	Data       *[]PublicActivityDto `json:"data,omitempty"`
@@ -787,6 +811,33 @@ type PublicAccountDto struct {
 	// TokenName Customer-chosen label for the token.
 	TokenName *string `json:"tokenName,omitempty"`
 }
+
+// PublicAccountSshKeyDto An SSH key on one or more of the account's servers, with who owns it.
+type PublicAccountSshKeyDto struct {
+	// Fingerprint Fingerprint of the public key.
+	Fingerprint *string `json:"fingerprint,omitempty"`
+
+	// Id Stable identifier of this key.
+	Id *string `json:"id,omitempty"`
+
+	// Name Display name.
+	Name *string `json:"name,omitempty"`
+
+	// OwnedByYou Whether the token's own person owns this key. Only the owner can rename or delete it; any member who can manage a server can unlink it from that server.
+	OwnedByYou *bool `json:"ownedByYou,omitempty"`
+
+	// OwnerClass Whose key this is from the account's side: `member` is an accepted member of the account, `outside` is anyone else (a member of another account only, a pending invitee, a deleted user, or CloudAfrica staff).
+	OwnerClass *PublicAccountSshKeyDtoOwnerClass `json:"ownerClass,omitempty"`
+
+	// OwnerName The owner's name; present only when `ownerClass` is `member`.
+	OwnerName *string `json:"ownerName,omitempty"`
+
+	// VmIds The account's live servers carrying this key; use `DELETE /v1/vms/{id}/ssh-keys/{keyId}` to unlink it from one.
+	VmIds *[]string `json:"vmIds,omitempty"`
+}
+
+// PublicAccountSshKeyDtoOwnerClass Whose key this is from the account's side: `member` is an accepted member of the account, `outside` is anyone else (a member of another account only, a pending invitee, a deleted user, or CloudAfrica staff).
+type PublicAccountSshKeyDtoOwnerClass string
 
 // PublicAccrualDto The account's month-to-date accrual — a reading, not an invoice.
 type PublicAccrualDto struct {
@@ -1193,7 +1244,7 @@ type PublicBucketKeyCreatedDto struct {
 	// Key The key, in the shape the key list returns.
 	Key *PublicBucketKeyDto `json:"key,omitempty"`
 
-	// SecretKey The secret key. Retain it; the list never carries it again. Absent when the response is a replay of an earlier create.
+	// SecretKey The secret key. Retain it; the list never carries it again, and a service account token cannot reveal it later. Absent when the response is a replay of an earlier create.
 	SecretKey *string `json:"secretKey,omitempty"`
 }
 
@@ -2004,20 +2055,20 @@ type PublicMemberInviteRequest struct {
 	// LastName Last name; used only when the invitation creates a new login.
 	LastName *string `json:"lastName,omitempty"`
 
-	// Role The role to grant: `operator`, `admin`, `billing` or `viewer`. Only an owner may grant `billing`. `owner` is refused — ownership is transferred, not granted.
+	// Role The role to grant: `operator`, `admin`, `billing` or `viewer`. Only an owner may grant `billing`. `owner` is refused — ownership cannot be granted or transferred through this API.
 	Role PublicMemberInviteRequestRole `json:"role"`
 }
 
-// PublicMemberInviteRequestRole The role to grant: `operator`, `admin`, `billing` or `viewer`. Only an owner may grant `billing`. `owner` is refused — ownership is transferred, not granted.
+// PublicMemberInviteRequestRole The role to grant: `operator`, `admin`, `billing` or `viewer`. Only an owner may grant `billing`. `owner` is refused — ownership cannot be granted or transferred through this API.
 type PublicMemberInviteRequestRole string
 
 // PublicMemberRoleRequest The role to set for one member.
 type PublicMemberRoleRequest struct {
-	// Role The new role: `operator`, `admin`, `billing` or `viewer`. Only an owner may change a role to or from `billing`. `owner` is refused, and an existing owner's role cannot be changed here — ownership is transferred, not granted.
+	// Role The new role: `operator`, `admin`, `billing` or `viewer`. Only an owner may change a role to or from `billing`. `owner` is refused, and an existing owner's role cannot be changed here — ownership cannot be transferred through this API.
 	Role PublicMemberRoleRequestRole `json:"role"`
 }
 
-// PublicMemberRoleRequestRole The new role: `operator`, `admin`, `billing` or `viewer`. Only an owner may change a role to or from `billing`. `owner` is refused, and an existing owner's role cannot be changed here — ownership is transferred, not granted.
+// PublicMemberRoleRequestRole The new role: `operator`, `admin`, `billing` or `viewer`. Only an owner may change a role to or from `billing`. `owner` is refused, and an existing owner's role cannot be changed here — ownership cannot be transferred through this API.
 type PublicMemberRoleRequestRole string
 
 // PublicObjectDownloadUrlDto A short-lived URL that downloads one object without further credentials.
@@ -2834,6 +2885,15 @@ type Violation struct {
 	Message *string `json:"message,omitempty"`
 }
 
+// ListAccountSshKeysParams defines parameters for ListAccountSshKeys.
+type ListAccountSshKeysParams struct {
+	// Cursor The previous response's nextCursor; leave out for the first page. A malformed cursor, or one from a different kind of list, is 400. Send it only to the route that returned it.
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit Page size, a whole number from 1 to 200; defaults to 50. Any other value is 400.
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListActivityParams defines parameters for ListActivity.
 type ListActivityParams struct {
 	// Cursor Account feed: the previous response's nextCursor. A malformed cursor, or one from a different kind of list, is 400. Send it only to this route.
@@ -3636,6 +3696,13 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/account/limits (the `GetAccountLimits` operationId).
 	GetAccountLimits(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListAccountSshKeys List the SSH keys on the account's servers
+	//
+	// Every distinct key linked to a live server of the account, whoever owns it, with the owner's name for a member and the servers carrying it. Unlike `GET /v1/ssh-keys`, which lists only the token's own keys, this lists every member's. Reading it needs the account's team view, so a token whose person cannot see the team gets 403, and it reveals member names: holding `read:ssh-keys` is enough, `read:team` is not also required. Ordered by name. Cursor-paginated: follow nextCursor via `?cursor=`. To unlink a key from a server use `DELETE /v1/vms/{id}/ssh-keys/{keyId}`; only the key's owner can delete it.
+	//
+	// Corresponds with GET /v1/account/ssh-keys (the `ListAccountSshKeys` operationId).
+	ListAccountSshKeys(ctx context.Context, params *ListAccountSshKeysParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListActivity List activity
 	//
 	// Two modes on one route. The account feed takes `types`, `cursor` and `limit` and returns the account's activity newest first; pass the previous response's nextCursor as `cursor` for the next page. The subject history takes `subjectType` and `subjectId` (and `limit`) and returns that one subject's newest activity, at most `limit` rows and never a nextCursor. Mixing the two is 400. `limit` is 1 to 50 and defaults to 50. Rows are limited to what the token's scopes could read directly, and rows show teammates' short display names, or "Service token" for an account service token. Readable by any token of the account; it needs no scope of its own.
@@ -3825,7 +3892,7 @@ type ClientInterface interface {
 
 	// CreateBucketKeyWithBody Create an object storage access key
 	//
-	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3834,7 +3901,7 @@ type ClientInterface interface {
 
 	// CreateBucketKey Create an object storage access key
 	//
-	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4336,7 +4403,7 @@ type ClientInterface interface {
 
 	// UpdateMemberRoleWithBody Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4345,7 +4412,7 @@ type ClientInterface interface {
 
 	// UpdateMemberRole Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4854,7 +4921,7 @@ type ClientInterface interface {
 	// Corresponds with GET /v1/vms/{id}/backups (the `ListVmBackups` operationId).
 	ListVmBackups(ctx context.Context, id string, params *ListVmBackupsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DeleteVmBackup Forget one backup of a virtual machine
+	// DeleteVmBackup Delete one backup of a virtual machine
 	//
 	// Requires protected:backup. Permanently deletes the named backup's archive. `startedAt` is the whole-second value the backup list returns; a timestamp that matches no backup is 404, and one that matches more than one is 409.
 	//
@@ -5099,7 +5166,7 @@ type ClientInterface interface {
 
 	// CreateVpcWithBody Create a VPC
 	//
-	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -5108,7 +5175,7 @@ type ClientInterface interface {
 
 	// CreateVpc Create a VPC
 	//
-	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -5117,7 +5184,7 @@ type ClientInterface interface {
 
 	// DeleteVpc Delete a VPC
 	//
-	// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence.
+	// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence. A service account token cannot create or delete a VPC: use a personal token or sign in.
 	//
 	// Corresponds with DELETE /v1/vpcs/{id} (the `DeleteVpc` operationId).
 	DeleteVpc(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5341,6 +5408,23 @@ func (c *Gen) GetAccountDeletedVmBackupRetention(ctx context.Context, reqEditors
 // Corresponds with GET /v1/account/limits (the `GetAccountLimits` operationId).
 func (c *Gen) GetAccountLimits(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAccountLimitsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAccountSshKeys List the SSH keys on the account's servers
+//
+// Every distinct key linked to a live server of the account, whoever owns it, with the owner's name for a member and the servers carrying it. Unlike `GET /v1/ssh-keys`, which lists only the token's own keys, this lists every member's. Reading it needs the account's team view, so a token whose person cannot see the team gets 403, and it reveals member names: holding `read:ssh-keys` is enough, `read:team` is not also required. Ordered by name. Cursor-paginated: follow nextCursor via `?cursor=`. To unlink a key from a server use `DELETE /v1/vms/{id}/ssh-keys/{keyId}`; only the key's owner can delete it.
+//
+// Corresponds with GET /v1/account/ssh-keys (the `ListAccountSshKeys` operationId).
+func (c *Gen) ListAccountSshKeys(ctx context.Context, params *ListAccountSshKeysParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAccountSshKeysRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5790,7 +5874,7 @@ func (c *Gen) ListBucketKeys(ctx context.Context, params *ListBucketKeysParams, 
 
 // CreateBucketKeyWithBody Create an object storage access key
 //
-// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 //
 // Takes any type of body and a specified content type.
 //
@@ -5809,7 +5893,7 @@ func (c *Gen) CreateBucketKeyWithBody(ctx context.Context, params *CreateBucketK
 
 // CreateBucketKey Create an object storage access key
 //
-// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -6951,7 +7035,7 @@ func (c *Gen) ResendMemberInvitation(ctx context.Context, userId string, reqEdit
 
 // UpdateMemberRoleWithBody Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes any type of body and a specified content type.
 //
@@ -6970,7 +7054,7 @@ func (c *Gen) UpdateMemberRoleWithBody(ctx context.Context, userId string, conte
 
 // UpdateMemberRole Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -8129,7 +8213,7 @@ func (c *Gen) ListVmBackups(ctx context.Context, id string, params *ListVmBackup
 	return c.Client.Do(req)
 }
 
-// DeleteVmBackup Forget one backup of a virtual machine
+// DeleteVmBackup Delete one backup of a virtual machine
 //
 // Requires protected:backup. Permanently deletes the named backup's archive. `startedAt` is the whole-second value the backup list returns; a timestamp that matches no backup is 404, and one that matches more than one is 409.
 //
@@ -8684,7 +8768,7 @@ func (c *Gen) ListVpcs(ctx context.Context, params *ListVpcsParams, reqEditors .
 
 // CreateVpcWithBody Create a VPC
 //
-// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 //
 // Takes any type of body and a specified content type.
 //
@@ -8703,7 +8787,7 @@ func (c *Gen) CreateVpcWithBody(ctx context.Context, params *CreateVpcParams, co
 
 // CreateVpc Create a VPC
 //
-// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -8722,7 +8806,7 @@ func (c *Gen) CreateVpc(ctx context.Context, params *CreateVpcParams, body Creat
 
 // DeleteVpc Delete a VPC
 //
-// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence.
+// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence. A service account token cannot create or delete a VPC: use a personal token or sign in.
 //
 // Corresponds with DELETE /v1/vpcs/{id} (the `DeleteVpc` operationId).
 func (c *Gen) DeleteVpc(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -9215,6 +9299,72 @@ func NewGetAccountLimitsRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListAccountSshKeysRequest constructs an http.Request for the ListAccountSshKeys method
+func NewListAccountSshKeysRequest(server string, params *ListAccountSshKeysParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/account/ssh-keys")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -17442,6 +17592,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/account/limits (the `GetAccountLimits` operationId).
 	GetAccountLimitsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAccountLimitsResponse, error)
 
+	// ListAccountSshKeysWithResponse List the SSH keys on the account's servers
+	//
+	// Every distinct key linked to a live server of the account, whoever owns it, with the owner's name for a member and the servers carrying it. Unlike `GET /v1/ssh-keys`, which lists only the token's own keys, this lists every member's. Reading it needs the account's team view, so a token whose person cannot see the team gets 403, and it reveals member names: holding `read:ssh-keys` is enough, `read:team` is not also required. Ordered by name. Cursor-paginated: follow nextCursor via `?cursor=`. To unlink a key from a server use `DELETE /v1/vms/{id}/ssh-keys/{keyId}`; only the key's owner can delete it.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/account/ssh-keys (the `ListAccountSshKeys` operationId).
+	ListAccountSshKeysWithResponse(ctx context.Context, params *ListAccountSshKeysParams, reqEditors ...RequestEditorFn) (*ListAccountSshKeysResponse, error)
+
 	// ListActivityWithResponse List activity
 	//
 	// Two modes on one route. The account feed takes `types`, `cursor` and `limit` and returns the account's activity newest first; pass the previous response's nextCursor as `cursor` for the next page. The subject history takes `subjectType` and `subjectId` (and `limit`) and returns that one subject's newest activity, at most `limit` rows and never a nextCursor. Mixing the two is 400. `limit` is 1 to 50 and defaults to 50. Rows are limited to what the token's scopes could read directly, and rows show teammates' short display names, or "Service token" for an account service token. Readable by any token of the account; it needs no scope of its own.
@@ -17663,7 +17822,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateBucketKeyWithBodyWithResponse Create an object storage access key
 	//
-	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -17672,7 +17831,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateBucketKeyWithResponse Create an object storage access key
 	//
-	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+	// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18244,7 +18403,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMemberRoleWithBodyWithResponse Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18253,7 +18412,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMemberRoleWithResponse Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18830,7 +18989,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/vms/{id}/backups (the `ListVmBackups` operationId).
 	ListVmBackupsWithResponse(ctx context.Context, id string, params *ListVmBackupsParams, reqEditors ...RequestEditorFn) (*ListVmBackupsResponse, error)
 
-	// DeleteVmBackupWithResponse Forget one backup of a virtual machine
+	// DeleteVmBackupWithResponse Delete one backup of a virtual machine
 	//
 	// Requires protected:backup. Permanently deletes the named backup's archive. `startedAt` is the whole-second value the backup list returns; a timestamp that matches no backup is 404, and one that matches more than one is 409.
 	//
@@ -19109,7 +19268,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateVpcWithBodyWithResponse Create a VPC
 	//
-	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -19118,7 +19277,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateVpcWithResponse Create a VPC
 	//
-	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+	// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -19127,7 +19286,7 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteVpcWithResponse Delete a VPC
 	//
-	// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence.
+	// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence. A service account token cannot create or delete a VPC: use a personal token or sign in.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -19539,6 +19698,82 @@ func (r GetAccountLimitsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAccountLimitsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListAccountSshKeysResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CursorPagePublicAccountSshKeyDto
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *ProblemDetail
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAccountSshKeysResponse) GetJSON200() *CursorPagePublicAccountSshKeyDto {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListAccountSshKeysResponse) GetApplicationproblemJSON400() *ProblemDetail {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListAccountSshKeysResponse) GetApplicationproblemJSON401() *ProblemDetail {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListAccountSshKeysResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ListAccountSshKeysResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r ListAccountSshKeysResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAccountSshKeysResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAccountSshKeysResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAccountSshKeysResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAccountSshKeysResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25441,6 +25676,8 @@ type GetOperationResponse struct {
 	ApplicationproblemJSON429 *ProblemDetail
 	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
 	ApplicationproblemJSON500 *ProblemDetail
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ProblemDetail
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -25461,6 +25698,11 @@ func (r GetOperationResponse) GetApplicationproblemJSON429() *ProblemDetail {
 // GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
 func (r GetOperationResponse) GetApplicationproblemJSON500() *ProblemDetail {
 	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r GetOperationResponse) GetApplicationproblemJSON503() *ProblemDetail {
+	return r.ApplicationproblemJSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -25505,6 +25747,8 @@ type CancelOperationResponse struct {
 	ApplicationproblemJSON429 *ProblemDetail
 	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
 	ApplicationproblemJSON500 *ProblemDetail
+	// ApplicationproblemJSON503 the response for an HTTP 503 `application/problem+json` response
+	ApplicationproblemJSON503 *ProblemDetail
 }
 
 // GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
@@ -25530,6 +25774,11 @@ func (r CancelOperationResponse) GetApplicationproblemJSON429() *ProblemDetail {
 // GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
 func (r CancelOperationResponse) GetApplicationproblemJSON500() *ProblemDetail {
 	return r.ApplicationproblemJSON500
+}
+
+// GetApplicationproblemJSON503 returns the response for an HTTP 503 `application/problem+json` response
+func (r CancelOperationResponse) GetApplicationproblemJSON503() *ProblemDetail {
+	return r.ApplicationproblemJSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -33362,6 +33611,21 @@ func (c *ClientWithResponses) GetAccountLimitsWithResponse(ctx context.Context, 
 	return ParseGetAccountLimitsResponse(rsp)
 }
 
+// ListAccountSshKeysWithResponse List the SSH keys on the account's servers
+//
+// Every distinct key linked to a live server of the account, whoever owns it, with the owner's name for a member and the servers carrying it. Unlike `GET /v1/ssh-keys`, which lists only the token's own keys, this lists every member's. Reading it needs the account's team view, so a token whose person cannot see the team gets 403, and it reveals member names: holding `read:ssh-keys` is enough, `read:team` is not also required. Ordered by name. Cursor-paginated: follow nextCursor via `?cursor=`. To unlink a key from a server use `DELETE /v1/vms/{id}/ssh-keys/{keyId}`; only the key's owner can delete it.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/account/ssh-keys (the `ListAccountSshKeys` operationId).
+func (c *ClientWithResponses) ListAccountSshKeysWithResponse(ctx context.Context, params *ListAccountSshKeysParams, reqEditors ...RequestEditorFn) (*ListAccountSshKeysResponse, error) {
+	rsp, err := c.ListAccountSshKeys(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAccountSshKeysResponse(rsp)
+}
+
 // ListActivityWithResponse List activity
 //
 // Two modes on one route. The account feed takes `types`, `cursor` and `limit` and returns the account's activity newest first; pass the previous response's nextCursor as `cursor` for the next page. The subject history takes `subjectType` and `subjectId` (and `limit`) and returns that one subject's newest activity, at most `limit` rows and never a nextCursor. Mixing the two is 400. `limit` is 1 to 50 and defaults to 50. Rows are limited to what the token's scopes could read directly, and rows show teammates' short display names, or "Service token" for an account service token. Readable by any token of the account; it needs no scope of its own.
@@ -33733,7 +33997,7 @@ func (c *ClientWithResponses) ListBucketKeysWithResponse(ctx context.Context, pa
 
 // CreateBucketKeyWithBodyWithResponse Create an object storage access key
 //
-// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -33748,7 +34012,7 @@ func (c *ClientWithResponses) CreateBucketKeyWithBodyWithResponse(ctx context.Co
 
 // CreateBucketKeyWithResponse Create an object storage access key
 //
-// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
+// Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -34704,7 +34968,7 @@ func (c *ClientWithResponses) ResendMemberInvitationWithResponse(ctx context.Con
 
 // UpdateMemberRoleWithBodyWithResponse Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -34719,7 +34983,7 @@ func (c *ClientWithResponses) UpdateMemberRoleWithBodyWithResponse(ctx context.C
 
 // UpdateMemberRoleWithResponse Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -35686,7 +35950,7 @@ func (c *ClientWithResponses) ListVmBackupsWithResponse(ctx context.Context, id 
 	return ParseListVmBackupsResponse(rsp)
 }
 
-// DeleteVmBackupWithResponse Forget one backup of a virtual machine
+// DeleteVmBackupWithResponse Delete one backup of a virtual machine
 //
 // Requires protected:backup. Permanently deletes the named backup's archive. `startedAt` is the whole-second value the backup list returns; a timestamp that matches no backup is 404, and one that matches more than one is 409.
 //
@@ -36151,7 +36415,7 @@ func (c *ClientWithResponses) ListVpcsWithResponse(ctx context.Context, params *
 
 // CreateVpcWithBodyWithResponse Create a VPC
 //
-// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -36166,7 +36430,7 @@ func (c *ClientWithResponses) CreateVpcWithBodyWithResponse(ctx context.Context,
 
 // CreateVpcWithResponse Create a VPC
 //
-// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.
+// Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -36181,7 +36445,7 @@ func (c *ClientWithResponses) CreateVpcWithResponse(ctx context.Context, params 
 
 // DeleteVpcWithResponse Delete a VPC
 //
-// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence.
+// Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence. A service account token cannot create or delete a VPC: use a personal token or sign in.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -36677,6 +36941,67 @@ func ParseGetAccountLimitsResponse(rsp *http.Response) (*GetAccountLimitsRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAccountSshKeysResponse parses an HTTP response from a ListAccountSshKeysWithResponse call
+func ParseListAccountSshKeysResponse(rsp *http.Response) (*ListAccountSshKeysResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAccountSshKeysResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CursorPagePublicAccountSshKeyDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest ProblemDetail
@@ -41661,6 +41986,13 @@ func ParseGetOperationResponse(rsp *http.Response) (*GetOperationResponse, error
 		}
 		response.ApplicationproblemJSON500 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
+
 	}
 
 	return response, nil
@@ -41717,6 +42049,13 @@ func ParseCancelOperationResponse(rsp *http.Response) (*CancelOperationResponse,
 			return nil, err
 		}
 		response.ApplicationproblemJSON500 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON503 = &dest
 
 	}
 

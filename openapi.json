@@ -30,6 +30,20 @@
           }
         }
       },
+      "CursorPagePublicAccountSshKeyDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicAccountSshKeyDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
       "CursorPagePublicActivityDto": {
         "type": "object",
         "properties": {
@@ -732,6 +746,47 @@
           }
         }
       },
+      "PublicAccountSshKeyDto": {
+        "description": "An SSH key on one or more of the account's servers, with who owns it.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable identifier of this key."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "Fingerprint of the public key."
+          },
+          "ownerClass": {
+            "type": "string",
+            "description": "Whose key this is from the account's side: `member` is an accepted member of the account, `outside` is anyone else (a member of another account only, a pending invitee, a deleted user, or CloudAfrica staff).",
+            "enum": [
+              "member",
+              "outside"
+            ]
+          },
+          "ownerName": {
+            "type": "string",
+            "description": "The owner's name; present only when `ownerClass` is `member`."
+          },
+          "ownedByYou": {
+            "type": "boolean",
+            "description": "Whether the token's own person owns this key. Only the owner can rename or delete it; any member who can manage a server can unlink it from that server."
+          },
+          "vmIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The account's live servers carrying this key; use `DELETE /v1/vms/{id}/ssh-keys/{keyId}` to unlink it from one."
+          }
+        }
+      },
       "PublicAccrualDto": {
         "description": "The account's month-to-date accrual — a reading, not an invoice.",
         "type": "object",
@@ -1401,7 +1456,7 @@
           },
           "secretKey": {
             "type": "string",
-            "description": "The secret key. Retain it; the list never carries it again. Absent when the response is a replay of an earlier create."
+            "description": "The secret key. Retain it; the list never carries it again, and a service account token cannot reveal it later. Absent when the response is a replay of an earlier create."
           }
         }
       },
@@ -2758,7 +2813,7 @@
           },
           "role": {
             "type": "string",
-            "description": "The role to grant: `operator`, `admin`, `billing` or `viewer`. Only an owner may grant `billing`. `owner` is refused — ownership is transferred, not granted.",
+            "description": "The role to grant: `operator`, `admin`, `billing` or `viewer`. Only an owner may grant `billing`. `owner` is refused — ownership cannot be granted or transferred through this API.",
             "enum": [
               "operator",
               "admin",
@@ -2777,7 +2832,7 @@
         "properties": {
           "role": {
             "type": "string",
-            "description": "The new role: `operator`, `admin`, `billing` or `viewer`. Only an owner may change a role to or from `billing`. `owner` is refused, and an existing owner's role cannot be changed here — ownership is transferred, not granted.",
+            "description": "The new role: `operator`, `admin`, `billing` or `viewer`. Only an owner may change a role to or from `billing`. `owner` is refused, and an existing owner's role cannot be changed here — ownership cannot be transferred through this API.",
             "enum": [
               "operator",
               "admin",
@@ -4554,6 +4609,113 @@
             }
           }
         }
+      }
+    },
+    "/v1/account/ssh-keys": {
+      "get": {
+        "summary": "List the SSH keys on the account's servers",
+        "description": "Every distinct key linked to a live server of the account, whoever owns it, with the owner's name for a member and the servers carrying it. Unlike `GET /v1/ssh-keys`, which lists only the token's own keys, this lists every member's. Reading it needs the account's team view, so a token whose person cannot see the team gets 403, and it reveals member names: holding `read:ssh-keys` is enough, `read:team` is not also required. Ordered by name. Cursor-paginated: follow nextCursor via `?cursor=`. To unlink a key from a server use `DELETE /v1/vms/{id}/ssh-keys/{keyId}`; only the key's owner can delete it.",
+        "operationId": "listAccountSshKeys",
+        "tags": [
+          "SSH keys"
+        ],
+        "parameters": [
+          {
+            "description": "The previous response's nextCursor; leave out for the first page. A malformed cursor, or one from a different kind of list, is 400. Send it only to the route that returned it.",
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, a whole number from 1 to 200; defaults to 50. Any other value is 400.",
+            "schema": {
+              "type": "integer"
+            },
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPagePublicAccountSshKeyDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "read:ssh-keys"
+            ]
+          }
+        ]
       }
     },
     "/v1/activity": {
@@ -6850,7 +7012,7 @@
       },
       "post": {
         "summary": "Create an object storage access key",
-        "description": "Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.",
+        "description": "Creates one key, optionally attached to a bucket in the same call. Must carry an Idempotency-Key header — a blind retry without one mints a second live credential. The secret is in this response and in the list nowhere: a caller who discards it retrieves it through the reveal action. Returns 201 with the key and its secret. A retry carrying the same Idempotency-Key replays the 201 with the key and without the secret — a credential is never held for a replay — so a caller that lost the response reads the secret with the reveal action, which needs protected:s3. A service account token cannot reveal a secret: one that lost it creates a new key. Refuses with 422 limit-reached (the BIGSTORAGE_KEY key) at the account's key cap, 400 for a name another key already holds, and 404 for a bucketResourceId that resolves to no bucket here. Requires protected:s3.",
         "operationId": "createBucketKey",
         "tags": [
           "Access keys"
@@ -12634,7 +12796,7 @@
     "/v1/members/{userId}/role": {
       "put": {
         "summary": "Change a member's role",
-        "description": "`operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership is transferred, not granted. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.",
+        "description": "`operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.",
         "operationId": "updateMemberRole",
         "tags": [
           "Members"
@@ -12782,6 +12944,16 @@
               }
             }
           },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too Many Requests",
             "content": {
@@ -12860,6 +13032,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -18461,7 +18643,7 @@
     },
     "/v1/vms/{id}/backups/{startedAt}": {
       "delete": {
-        "summary": "Forget one backup of a virtual machine",
+        "summary": "Delete one backup of a virtual machine",
         "description": "Requires protected:backup. Permanently deletes the named backup's archive. `startedAt` is the whole-second value the backup list returns; a timestamp that matches no backup is 404, and one that matches more than one is 409.",
         "operationId": "deleteVmBackup",
         "tags": [
@@ -21540,7 +21722,7 @@
       },
       "post": {
         "summary": "Create a VPC",
-        "description": "Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409.",
+        "description": "Creates one VPC, owned by this token's account. Requires write:network. Must carry an Idempotency-Key header, which the backend dedupes on, so a retried create returns the first VPC rather than a second. Synchronous: returns 201 with the VPC. A no-capacity answer is 409. A service account token cannot create or delete a VPC: use a personal token or sign in.",
         "operationId": "createVpc",
         "tags": [
           "VPCs"
@@ -21902,7 +22084,7 @@
       },
       "delete": {
         "summary": "Delete a VPC",
-        "description": "Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence.",
+        "description": "Retracts the VPC and returns its range to the pool. Irreversible. Requires protected:network. Synchronous: returns 204. Refuses with 409 while a VM still holds a lease on its private network. The backend's typed blocker list is not forwarded, and its body carries no detail for the gateway to read, so the 409 names neither the VMs nor how many: the detail is this API's generic conflict sentence. A service account token cannot create or delete a VPC: use a personal token or sign in.",
         "operationId": "deleteVpc",
         "tags": [
           "VPCs"
@@ -24015,16 +24197,15 @@
   },
   "x-tagGroups": [
     {
-      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
         "Projects"
-      ]
+      ],
+      "name": "Account"
     },
     {
-      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -24032,49 +24213,50 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ]
+      ],
+      "name": "Compute"
     },
     {
-      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ]
+      ],
+      "name": "Networking"
     },
     {
-      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ]
+      ],
+      "name": "Backup"
     },
     {
-      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ]
+      ],
+      "name": "Storage"
     },
     {
-      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ]
+      ],
+      "name": "Billing"
     },
     {
-      "name": "Team",
       "tags": [
         "Members"
-      ]
+      ],
+      "name": "Team"
     },
     {
-      "name": "Support",
       "tags": [
         "Support"
-      ]
+      ],
+      "name": "Support"
     }
   ]
 }
