@@ -5124,14 +5124,14 @@ type ClientInterface interface {
 
 	// ListVmSshKeys List the SSH keys linked to a virtual machine
 	//
-	// Cursor-paginated: follow nextCursor via `?cursor=`.
+	// Every key linked to this virtual machine, whoever owns it. The REST route `GET /v1/account/ssh-keys` lists the keys across the account's servers, with owners. Cursor-paginated: follow nextCursor via `?cursor=`.
 	//
 	// Corresponds with GET /v1/vms/{id}/ssh-keys (the `ListVmSshKeys` operationId).
 	ListVmSshKeys(ctx context.Context, id string, params *ListVmSshKeysParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DetachVmSshKey Take an SSH key away from a virtual machine
 	//
-	// Does not delete the key; it stops being installed on this VM.
+	// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
 	//
 	// Corresponds with DELETE /v1/vms/{id}/ssh-keys/{keyId} (the `DetachVmSshKey` operationId).
 	DetachVmSshKey(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -8666,7 +8666,7 @@ func (c *Gen) DetachVmPublicIp(ctx context.Context, id string, publicIpId string
 
 // ListVmSshKeys List the SSH keys linked to a virtual machine
 //
-// Cursor-paginated: follow nextCursor via `?cursor=`.
+// Every key linked to this virtual machine, whoever owns it. The REST route `GET /v1/account/ssh-keys` lists the keys across the account's servers, with owners. Cursor-paginated: follow nextCursor via `?cursor=`.
 //
 // Corresponds with GET /v1/vms/{id}/ssh-keys (the `ListVmSshKeys` operationId).
 func (c *Gen) ListVmSshKeys(ctx context.Context, id string, params *ListVmSshKeysParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -8683,7 +8683,7 @@ func (c *Gen) ListVmSshKeys(ctx context.Context, id string, params *ListVmSshKey
 
 // DetachVmSshKey Take an SSH key away from a virtual machine
 //
-// Does not delete the key; it stops being installed on this VM.
+// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
 //
 // Corresponds with DELETE /v1/vms/{id}/ssh-keys/{keyId} (the `DetachVmSshKey` operationId).
 func (c *Gen) DetachVmSshKey(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -19214,7 +19214,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListVmSshKeysWithResponse List the SSH keys linked to a virtual machine
 	//
-	// Cursor-paginated: follow nextCursor via `?cursor=`.
+	// Every key linked to this virtual machine, whoever owns it. The REST route `GET /v1/account/ssh-keys` lists the keys across the account's servers, with owners. Cursor-paginated: follow nextCursor via `?cursor=`.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -19223,7 +19223,7 @@ type ClientWithResponsesInterface interface {
 
 	// DetachVmSshKeyWithResponse Take an SSH key away from a virtual machine
 	//
-	// Does not delete the key; it stops being installed on this VM.
+	// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -31430,6 +31430,8 @@ type DetachVmSshKeyResponse struct {
 	ApplicationproblemJSON403 *ProblemDetail
 	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
 	ApplicationproblemJSON404 *ProblemDetail
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ProblemDetail
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *ProblemDetail
 	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
@@ -31449,6 +31451,11 @@ func (r DetachVmSshKeyResponse) GetApplicationproblemJSON403() *ProblemDetail {
 // GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
 func (r DetachVmSshKeyResponse) GetApplicationproblemJSON404() *ProblemDetail {
 	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r DetachVmSshKeyResponse) GetApplicationproblemJSON409() *ProblemDetail {
+	return r.ApplicationproblemJSON409
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -36325,7 +36332,7 @@ func (c *ClientWithResponses) DetachVmPublicIpWithResponse(ctx context.Context, 
 
 // ListVmSshKeysWithResponse List the SSH keys linked to a virtual machine
 //
-// Cursor-paginated: follow nextCursor via `?cursor=`.
+// Every key linked to this virtual machine, whoever owns it. The REST route `GET /v1/account/ssh-keys` lists the keys across the account's servers, with owners. Cursor-paginated: follow nextCursor via `?cursor=`.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -36340,7 +36347,7 @@ func (c *ClientWithResponses) ListVmSshKeysWithResponse(ctx context.Context, id 
 
 // DetachVmSshKeyWithResponse Take an SSH key away from a virtual machine
 //
-// Does not delete the key; it stops being installed on this VM.
+// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -46894,6 +46901,13 @@ func ParseDetachVmSshKeyResponse(rsp *http.Response) (*DetachVmSshKeyResponse, e
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest ProblemDetail

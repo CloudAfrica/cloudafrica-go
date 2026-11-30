@@ -21044,7 +21044,7 @@
     "/v1/vms/{id}/ssh-keys": {
       "get": {
         "summary": "List the SSH keys linked to a virtual machine",
-        "description": "Cursor-paginated: follow nextCursor via `?cursor=`.",
+        "description": "Every key linked to this virtual machine, whoever owns it. The REST route `GET /v1/account/ssh-keys` lists the keys across the account's servers, with owners. Cursor-paginated: follow nextCursor via `?cursor=`.",
         "operationId": "listVmSshKeys",
         "tags": [
           "SSH keys"
@@ -21159,7 +21159,7 @@
     "/v1/vms/{id}/ssh-keys/{keyId}": {
       "delete": {
         "summary": "Take an SSH key away from a virtual machine",
-        "description": "Does not delete the key; it stops being installed on this VM.",
+        "description": "Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.",
         "operationId": "detachVmSshKey",
         "tags": [
           "SSH keys"
@@ -21208,6 +21208,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -24197,15 +24207,16 @@
   },
   "x-tagGroups": [
     {
+      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
         "Projects"
-      ],
-      "name": "Account"
+      ]
     },
     {
+      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -24213,50 +24224,49 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ],
-      "name": "Compute"
+      ]
     },
     {
+      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ],
-      "name": "Networking"
+      ]
     },
     {
+      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ],
-      "name": "Backup"
+      ]
     },
     {
+      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ],
-      "name": "Storage"
+      ]
     },
     {
+      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ],
-      "name": "Billing"
+      ]
     },
     {
+      "name": "Team",
       "tags": [
         "Members"
-      ],
-      "name": "Team"
+      ]
     },
     {
+      "name": "Support",
       "tags": [
         "Support"
-      ],
-      "name": "Support"
+      ]
     }
   ]
 }
