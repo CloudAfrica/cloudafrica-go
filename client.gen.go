@@ -479,6 +479,15 @@ type Cpu struct {
 	Cores *int32 `json:"cores,omitempty"`
 }
 
+// CreateSandboxRequest defines model for CreateSandboxRequest.
+type CreateSandboxRequest struct {
+	MemMib     *int32  `json:"memMib,omitempty"`
+	Name       string  `json:"name"`
+	TemplateId *string `json:"templateId,omitempty"`
+	TtlSeconds *int32  `json:"ttlSeconds,omitempty"`
+	Vcpu       *int32  `json:"vcpu,omitempty"`
+}
+
 // CursorPagePublicAccountSshKeyDto defines model for CursorPagePublicAccountSshKeyDto.
 type CursorPagePublicAccountSshKeyDto struct {
 	Data       *[]PublicAccountSshKeyDto `json:"data,omitempty"`
@@ -605,6 +614,24 @@ type CursorPagePublicReservedIpDto struct {
 	NextCursor *string                `json:"nextCursor,omitempty"`
 }
 
+// CursorPagePublicSandboxDto defines model for CursorPagePublicSandboxDto.
+type CursorPagePublicSandboxDto struct {
+	Data       *[]SandboxDto `json:"data,omitempty"`
+	NextCursor *string       `json:"nextCursor,omitempty"`
+}
+
+// CursorPagePublicSandboxTemplateDto defines model for CursorPagePublicSandboxTemplateDto.
+type CursorPagePublicSandboxTemplateDto struct {
+	Data       *[]SandboxTemplateDto `json:"data,omitempty"`
+	NextCursor *string               `json:"nextCursor,omitempty"`
+}
+
+// CursorPagePublicServiceTokenDto defines model for CursorPagePublicServiceTokenDto.
+type CursorPagePublicServiceTokenDto struct {
+	Data       *[]PublicServiceTokenDto `json:"data,omitempty"`
+	NextCursor *string                  `json:"nextCursor,omitempty"`
+}
+
 // CursorPagePublicSshKeyDto defines model for CursorPagePublicSshKeyDto.
 type CursorPagePublicSshKeyDto struct {
 	Data       *[]PublicSshKeyDto `json:"data,omitempty"`
@@ -669,18 +696,6 @@ type CursorPagePublicVmPublicIpDto struct {
 type CursorPagePublicVpcDto struct {
 	Data       *[]PublicVpcDto `json:"data,omitempty"`
 	NextCursor *string         `json:"nextCursor,omitempty"`
-}
-
-// CursorPageSandboxDto defines model for CursorPageSandboxDto.
-type CursorPageSandboxDto struct {
-	Data       *[]map[string]interface{} `json:"data,omitempty"`
-	NextCursor *string                   `json:"nextCursor,omitempty"`
-}
-
-// CursorPageSandboxTemplateDto defines model for CursorPageSandboxTemplateDto.
-type CursorPageSandboxTemplateDto struct {
-	Data       *[]map[string]interface{} `json:"data,omitempty"`
-	NextCursor *string                   `json:"nextCursor,omitempty"`
 }
 
 // Deleted One backup rotation would delete.
@@ -788,7 +803,7 @@ type ProblemDetail struct {
 
 // PublicAccountDto Information about the API token making the request and the account it is bound to.
 type PublicAccountDto struct {
-	// AccountId Account UUID the token is bound to.
+	// AccountId The account the token is bound to.
 	AccountId *string `json:"accountId,omitempty"`
 
 	// AccountName Display name of the account.
@@ -2401,6 +2416,79 @@ type PublicRevealedKeySecretDto struct {
 	SecretKey *string `json:"secretKey,omitempty"`
 }
 
+// PublicServiceTokenCreateRequest A service-account token to create.
+type PublicServiceTokenCreateRequest struct {
+	// ExpiresAt When the token stops working. Required, and at most 365 days from now.
+	//
+	// Examples: 2022-03-10T16:15:50Z
+	ExpiresAt time.Time `json:"expiresAt"`
+
+	// Level What the token may do beyond its scopes: viewer, operator, admin or none. Default none.
+	Level *string `json:"level,omitempty"`
+
+	// Name A name for the token, unique among the account's service tokens.
+	Name string `json:"name"`
+
+	// ProjectId Limit the token to one project.
+	ProjectId *string `json:"projectId,omitempty"`
+
+	// Scopes The scopes the token carries. Each must be one the caller's own sign-in holds.
+	Scopes []string `json:"scopes"`
+}
+
+// PublicServiceTokenCreatedDto A newly created service-account token and its secret.
+type PublicServiceTokenCreatedDto struct {
+	// Details The token's row.
+	Details *PublicServiceTokenDto `json:"details,omitempty"`
+
+	// Id The token's id, as `GET /v1/service-tokens` lists it.
+	Id *string `json:"id,omitempty"`
+
+	// Token The secret. It appears in this response only: store it now. Absent when the response is a replay of an earlier create under the same Idempotency-Key.
+	Token *string `json:"token,omitempty"`
+}
+
+// PublicServiceTokenDto One service-account token of the account.
+type PublicServiceTokenDto struct {
+	// CreatedAt When the token was created.
+	//
+	// Examples: 2022-03-10T16:15:50Z
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+
+	// ExpiresAt When the token stops working.
+	//
+	// Examples: 2022-03-10T16:15:50Z
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+
+	// Id The token's id.
+	Id *string `json:"id,omitempty"`
+
+	// LastUsedAt When the token was last used; absent if it never was.
+	//
+	// Examples: 2022-03-10T16:15:50Z
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+
+	// Level What the token may do beyond its scopes: viewer, operator, admin or none.
+	Level *string `json:"level,omitempty"`
+
+	// Name The name the token was created with.
+	Name *string `json:"name,omitempty"`
+
+	// Prefix The first characters of the secret, enough to recognise the token.
+	Prefix *string `json:"prefix,omitempty"`
+
+	// ProjectId The project the token is limited to, when it is.
+	ProjectId *string `json:"projectId,omitempty"`
+
+	// RevokedAt When the token was revoked; absent while it is live.
+	//
+	// Examples: 2022-03-10T16:15:50Z
+	RevokedAt *time.Time `json:"revokedAt,omitempty"`
+
+	// Scopes The scopes the token carries.
+	Scopes *[]string `json:"scopes,omitempty"`
+}
+
 // PublicSetBackupProtectedRequest Whether the backup is protected from rotation.
 type PublicSetBackupProtectedRequest struct {
 	// Protected True to protect the backup, false to release it.
@@ -2650,7 +2738,7 @@ type PublicVmDto struct {
 	// Disk Boot disk size.
 	Disk *Disk1 `json:"disk,omitempty"`
 
-	// Id Stable UUID identifier.
+	// Id Stable identifier.
 	Id *string `json:"id,omitempty"`
 
 	// Image Image the VM was provisioned from.
@@ -2854,6 +2942,37 @@ type Retention1 struct {
 	KeepYearly  *int32 `json:"keepYearly,omitempty"`
 }
 
+// SandboxDto defines model for SandboxDto.
+type SandboxDto struct {
+	// CreatedAt Examples: 2022-03-10T16:15:50Z
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Egress    *string    `json:"egress,omitempty"`
+
+	// ExpiresAt Examples: 2022-03-10T16:15:50Z
+	ExpiresAt *time.Time `json:"expiresAt,omitempty"`
+	Id        *string    `json:"id,omitempty"`
+	MemMib    *int32     `json:"memMib,omitempty"`
+	Name      *string    `json:"name,omitempty"`
+	Status    *string    `json:"status,omitempty"`
+
+	// StatusChangedAt Examples: 2022-03-10T16:15:50Z
+	StatusChangedAt *time.Time `json:"statusChangedAt,omitempty"`
+	Template        *string    `json:"template,omitempty"`
+	Vcpu            *int32     `json:"vcpu,omitempty"`
+}
+
+// SandboxTemplateDto defines model for SandboxTemplateDto.
+type SandboxTemplateDto struct {
+	// CreatedAt Examples: 2022-03-10T16:15:50Z
+	CreatedAt *time.Time `json:"createdAt,omitempty"`
+	Id        *string    `json:"id,omitempty"`
+	MemMib    *int32     `json:"memMib,omitempty"`
+	Name      *string    `json:"name,omitempty"`
+	SizeBytes *int64     `json:"sizeBytes,omitempty"`
+	Status    *string    `json:"status,omitempty"`
+	Vcpu      *int32     `json:"vcpu,omitempty"`
+}
+
 // Skipped A VM or virtual IP left out of the zone.
 type Skipped struct {
 	// Name The name it was given, which is not a valid DNS name; absent when it has no name.
@@ -2920,9 +3039,6 @@ type ListAiSandboxesParams struct {
 	// Limit Page size, a whole number from 1 to 200; defaults to 50. Any other value is 400.
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
-
-// CreateAiSandboxJSONBody defines parameters for CreateAiSandbox.
-type CreateAiSandboxJSONBody = map[string]interface{}
 
 // CreateAiSandboxParams defines parameters for CreateAiSandbox.
 type CreateAiSandboxParams struct {
@@ -3205,6 +3321,12 @@ type ListProjectResourcesParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// CreateServiceTokenParams defines parameters for CreateServiceToken.
+type CreateServiceTokenParams struct {
+	// IdempotencyKey Client-chosen key, 1-255 printable ASCII characters, unique per logical request. A retry under the same key replays the first outcome instead of repeating the write: 409 while the first call is still in flight, and 422 if the key is reused for a different request.
+	IdempotencyKey string `json:"Idempotency-Key"`
+}
+
 // ListSshKeysParams defines parameters for ListSshKeys.
 type ListSshKeysParams struct {
 	// Cursor The previous response's nextCursor; leave out for the first page. A malformed cursor, or one from a different kind of list, is 400. Send it only to the route that returned it.
@@ -3452,7 +3574,7 @@ type AttachVpcVipPublicIpParams struct {
 }
 
 // CreateAiSandboxJSONRequestBody defines body for CreateAiSandbox for application/json ContentType.
-type CreateAiSandboxJSONRequestBody = CreateAiSandboxJSONBody
+type CreateAiSandboxJSONRequestBody = CreateSandboxRequest
 
 // ExecAiSandboxJSONRequestBody defines body for ExecAiSandbox for application/json ContentType.
 type ExecAiSandboxJSONRequestBody = ExecAiSandboxJSONBody
@@ -3519,6 +3641,9 @@ type CreateProjectJSONRequestBody = PublicProjectCreateRequest
 
 // UpdateProjectJSONRequestBody defines body for UpdateProject for application/json ContentType.
 type UpdateProjectJSONRequestBody = PublicProjectNameRequest
+
+// CreateServiceTokenJSONRequestBody defines body for CreateServiceToken for application/json ContentType.
+type CreateServiceTokenJSONRequestBody = PublicServiceTokenCreateRequest
 
 // CreateSshKeyJSONRequestBody defines body for CreateSshKey for application/json ContentType.
 type CreateSshKeyJSONRequestBody = PublicCreateSshKeyRequest
@@ -4343,7 +4468,7 @@ type ClientInterface interface {
 
 	// CreateKubernetesClusterToken Get a 15-minute cluster token
 	//
-	// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
+	// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
 	//
 	// Corresponds with POST /v1/kubernetes/clusters/{id}/token (the `CreateKubernetesClusterToken` operationId).
 	CreateKubernetesClusterToken(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -4530,7 +4655,7 @@ type ClientInterface interface {
 
 	// DeleteProject Delete a project
 	//
-	// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403.
+	// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403, or 404 if it cannot read the project.
 	//
 	// Corresponds with DELETE /v1/projects/{id} (the `DeleteProject` operationId).
 	DeleteProject(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -4542,7 +4667,7 @@ type ClientInterface interface {
 
 	// UpdateProjectWithBody Rename a project
 	//
-	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -4551,7 +4676,7 @@ type ClientInterface interface {
 
 	// UpdateProject Rename a project
 	//
-	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -4567,10 +4692,49 @@ type ClientInterface interface {
 
 	// MoveProjectResource Move a resource into a project
 	//
-	// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+	// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project or the resource.
 	//
 	// Corresponds with PUT /v1/projects/{id}/resources/{resourceId} (the `MoveProjectResource` operationId).
 	MoveProjectResource(ctx context.Context, id string, resourceId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListServiceTokens List the account's service-account tokens
+	//
+	// Includes revoked and expired tokens. The secret is never returned: it is shown once, when the token is created.
+	//
+	// Corresponds with GET /v1/service-tokens (the `ListServiceTokens` operationId).
+	ListServiceTokens(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateServiceTokenWithBody Create a service-account token
+	//
+	// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+	CreateServiceTokenWithBody(ctx context.Context, params *CreateServiceTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateServiceToken Create a service-account token
+	//
+	// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+	CreateServiceToken(ctx context.Context, params *CreateServiceTokenParams, body CreateServiceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeServiceToken Revoke a service-account token
+	//
+	// The token stops working at once. Revoking narrows reach, so it needs no protected action. It also needs read:tokens, because the token is looked up first.
+	//
+	// Corresponds with DELETE /v1/service-tokens/{id} (the `RevokeServiceToken` operationId).
+	RevokeServiceToken(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetServiceToken Get one service-account token
+	//
+	// The secret is never returned.
+	//
+	// Corresponds with GET /v1/service-tokens/{id} (the `GetServiceToken` operationId).
+	GetServiceToken(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSshKeys List the token's own SSH keys
 	//
@@ -5131,7 +5295,7 @@ type ClientInterface interface {
 
 	// DetachVmSshKey Take an SSH key away from a virtual machine
 	//
-	// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
+	// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner. A key that is not on this VM answers 404, so a repeat of a successful detach does too.
 	//
 	// Corresponds with DELETE /v1/vms/{id}/ssh-keys/{keyId} (the `DetachVmSshKey` operationId).
 	DetachVmSshKey(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -6895,7 +7059,7 @@ func (c *Gen) GetKubernetesNodeMetric(ctx context.Context, id string, vmId strin
 
 // CreateKubernetesClusterToken Get a 15-minute cluster token
 //
-// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
+// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
 //
 // Corresponds with POST /v1/kubernetes/clusters/{id}/token (the `CreateKubernetesClusterToken` operationId).
 func (c *Gen) CreateKubernetesClusterToken(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -7332,7 +7496,7 @@ func (c *Gen) CreateProject(ctx context.Context, params *CreateProjectParams, bo
 
 // DeleteProject Delete a project
 //
-// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403.
+// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403, or 404 if it cannot read the project.
 //
 // Corresponds with DELETE /v1/projects/{id} (the `DeleteProject` operationId).
 func (c *Gen) DeleteProject(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -7364,7 +7528,7 @@ func (c *Gen) GetProject(ctx context.Context, id string, reqEditors ...RequestEd
 
 // UpdateProjectWithBody Rename a project
 //
-// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 //
 // Takes any type of body and a specified content type.
 //
@@ -7383,7 +7547,7 @@ func (c *Gen) UpdateProjectWithBody(ctx context.Context, id string, contentType 
 
 // UpdateProject Rename a project
 //
-// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -7419,11 +7583,100 @@ func (c *Gen) ListProjectResources(ctx context.Context, id string, params *ListP
 
 // MoveProjectResource Move a resource into a project
 //
-// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project or the resource.
 //
 // Corresponds with PUT /v1/projects/{id}/resources/{resourceId} (the `MoveProjectResource` operationId).
 func (c *Gen) MoveProjectResource(ctx context.Context, id string, resourceId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewMoveProjectResourceRequest(c.Server, id, resourceId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListServiceTokens List the account's service-account tokens
+//
+// Includes revoked and expired tokens. The secret is never returned: it is shown once, when the token is created.
+//
+// Corresponds with GET /v1/service-tokens (the `ListServiceTokens` operationId).
+func (c *Gen) ListServiceTokens(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListServiceTokensRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateServiceTokenWithBody Create a service-account token
+//
+// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+func (c *Gen) CreateServiceTokenWithBody(ctx context.Context, params *CreateServiceTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateServiceTokenRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateServiceToken Create a service-account token
+//
+// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+func (c *Gen) CreateServiceToken(ctx context.Context, params *CreateServiceTokenParams, body CreateServiceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateServiceTokenRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeServiceToken Revoke a service-account token
+//
+// The token stops working at once. Revoking narrows reach, so it needs no protected action. It also needs read:tokens, because the token is looked up first.
+//
+// Corresponds with DELETE /v1/service-tokens/{id} (the `RevokeServiceToken` operationId).
+func (c *Gen) RevokeServiceToken(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeServiceTokenRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetServiceToken Get one service-account token
+//
+// The secret is never returned.
+//
+// Corresponds with GET /v1/service-tokens/{id} (the `GetServiceToken` operationId).
+func (c *Gen) GetServiceToken(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetServiceTokenRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -8683,7 +8936,7 @@ func (c *Gen) ListVmSshKeys(ctx context.Context, id string, params *ListVmSshKey
 
 // DetachVmSshKey Take an SSH key away from a virtual machine
 //
-// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
+// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner. A key that is not on this VM answers 404, so a repeat of a successful detach does too.
 //
 // Corresponds with DELETE /v1/vms/{id}/ssh-keys/{keyId} (the `DetachVmSshKey` operationId).
 func (c *Gen) DetachVmSshKey(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -13717,6 +13970,154 @@ func NewMoveProjectResourceRequest(server string, id string, resourceId string) 
 	return req, nil
 }
 
+// NewListServiceTokensRequest constructs an http.Request for the ListServiceTokens method
+func NewListServiceTokensRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/service-tokens")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateServiceTokenRequest calls the generic CreateServiceToken builder with application/json body
+func NewCreateServiceTokenRequest(server string, params *CreateServiceTokenParams, body CreateServiceTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateServiceTokenRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateServiceTokenRequestWithBody constructs an http.Request for the CreateServiceToken method, with any body, and a specified content type
+func NewCreateServiceTokenRequestWithBody(server string, params *CreateServiceTokenParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/service-tokens")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRevokeServiceTokenRequest constructs an http.Request for the RevokeServiceToken method
+func NewRevokeServiceTokenRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/service-tokens/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetServiceTokenRequest constructs an http.Request for the GetServiceToken method
+func NewGetServiceTokenRequest(server string, id string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/service-tokens/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListSshKeysRequest constructs an http.Request for the ListSshKeys method
 func NewListSshKeysRequest(server string, params *ListSshKeysParams) (*http.Request, error) {
 	var err error
@@ -18331,7 +18732,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateKubernetesClusterTokenWithResponse Get a 15-minute cluster token
 	//
-	// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
+	// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -18552,7 +18953,7 @@ type ClientWithResponsesInterface interface {
 
 	// DeleteProjectWithResponse Delete a project
 	//
-	// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403.
+	// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403, or 404 if it cannot read the project.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -18568,7 +18969,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateProjectWithBodyWithResponse Rename a project
 	//
-	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18577,7 +18978,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateProjectWithResponse Rename a project
 	//
-	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+	// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -18595,12 +18996,57 @@ type ClientWithResponsesInterface interface {
 
 	// MoveProjectResourceWithResponse Move a resource into a project
 	//
-	// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+	// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project or the resource.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /v1/projects/{id}/resources/{resourceId} (the `MoveProjectResource` operationId).
 	MoveProjectResourceWithResponse(ctx context.Context, id string, resourceId string, reqEditors ...RequestEditorFn) (*MoveProjectResourceResponse, error)
+
+	// ListServiceTokensWithResponse List the account's service-account tokens
+	//
+	// Includes revoked and expired tokens. The secret is never returned: it is shown once, when the token is created.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/service-tokens (the `ListServiceTokens` operationId).
+	ListServiceTokensWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListServiceTokensResponse, error)
+
+	// CreateServiceTokenWithBodyWithResponse Create a service-account token
+	//
+	// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+	CreateServiceTokenWithBodyWithResponse(ctx context.Context, params *CreateServiceTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateServiceTokenResponse, error)
+
+	// CreateServiceTokenWithResponse Create a service-account token
+	//
+	// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+	CreateServiceTokenWithResponse(ctx context.Context, params *CreateServiceTokenParams, body CreateServiceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServiceTokenResponse, error)
+
+	// RevokeServiceTokenWithResponse Revoke a service-account token
+	//
+	// The token stops working at once. Revoking narrows reach, so it needs no protected action. It also needs read:tokens, because the token is looked up first.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /v1/service-tokens/{id} (the `RevokeServiceToken` operationId).
+	RevokeServiceTokenWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*RevokeServiceTokenResponse, error)
+
+	// GetServiceTokenWithResponse Get one service-account token
+	//
+	// The secret is never returned.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /v1/service-tokens/{id} (the `GetServiceToken` operationId).
+	GetServiceTokenWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetServiceTokenResponse, error)
 
 	// ListSshKeysWithResponse List the token's own SSH keys
 	//
@@ -19223,7 +19669,7 @@ type ClientWithResponsesInterface interface {
 
 	// DetachVmSshKeyWithResponse Take an SSH key away from a virtual machine
 	//
-	// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
+	// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner. A key that is not on this VM answers 404, so a repeat of a successful detach does too.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -19860,7 +20306,7 @@ type ListAiSandboxesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *CursorPageSandboxDto
+	JSON200 *CursorPagePublicSandboxDto
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *ProblemDetail
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -19874,7 +20320,7 @@ type ListAiSandboxesResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListAiSandboxesResponse) GetJSON200() *CursorPageSandboxDto {
+func (r ListAiSandboxesResponse) GetJSON200() *CursorPagePublicSandboxDto {
 	return r.JSON200
 }
 
@@ -20040,7 +20486,7 @@ type ListAiSandboxTemplatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *CursorPageSandboxTemplateDto
+	JSON200 *CursorPagePublicSandboxTemplateDto
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *ProblemDetail
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -20054,7 +20500,7 @@ type ListAiSandboxTemplatesResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ListAiSandboxTemplatesResponse) GetJSON200() *CursorPageSandboxTemplateDto {
+func (r ListAiSandboxTemplatesResponse) GetJSON200() *CursorPagePublicSandboxTemplateDto {
 	return r.JSON200
 }
 
@@ -20192,7 +20638,7 @@ type GetAiSandboxTemplateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *map[string]interface{}
+	JSON200 *SandboxTemplateDto
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
 	ApplicationproblemJSON401 *ProblemDetail
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
@@ -20206,7 +20652,7 @@ type GetAiSandboxTemplateResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetAiSandboxTemplateResponse) GetJSON200() *map[string]interface{} {
+func (r GetAiSandboxTemplateResponse) GetJSON200() *SandboxTemplateDto {
 	return r.JSON200
 }
 
@@ -20337,7 +20783,7 @@ type GetAiSandboxResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *map[string]interface{}
+	JSON200 *SandboxDto
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
 	ApplicationproblemJSON401 *ProblemDetail
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
@@ -20351,7 +20797,7 @@ type GetAiSandboxResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetAiSandboxResponse) GetJSON200() *map[string]interface{} {
+func (r GetAiSandboxResponse) GetJSON200() *SandboxDto {
 	return r.JSON200
 }
 
@@ -20503,7 +20949,7 @@ type PauseAiSandboxResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *map[string]interface{}
+	JSON200 *SandboxDto
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
 	ApplicationproblemJSON401 *ProblemDetail
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
@@ -20519,7 +20965,7 @@ type PauseAiSandboxResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r PauseAiSandboxResponse) GetJSON200() *map[string]interface{} {
+func (r PauseAiSandboxResponse) GetJSON200() *SandboxDto {
 	return r.JSON200
 }
 
@@ -20586,7 +21032,7 @@ type ResumeAiSandboxResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *map[string]interface{}
+	JSON200 *SandboxDto
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
 	ApplicationproblemJSON401 *ProblemDetail
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
@@ -20602,7 +21048,7 @@ type ResumeAiSandboxResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ResumeAiSandboxResponse) GetJSON200() *map[string]interface{} {
+func (r ResumeAiSandboxResponse) GetJSON200() *SandboxDto {
 	return r.JSON200
 }
 
@@ -20674,7 +21120,7 @@ type SaveAiSandboxTemplateResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON202 the response for an HTTP 202 `application/json` response
-	JSON202 *map[string]interface{}
+	JSON202 *SandboxTemplateDto
 	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
 	ApplicationproblemJSON400 *ProblemDetail
 	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
@@ -20696,7 +21142,7 @@ type SaveAiSandboxTemplateResponse struct {
 }
 
 // GetJSON202 returns the response for an HTTP 202 `application/json` response
-func (r SaveAiSandboxTemplateResponse) GetJSON202() *map[string]interface{} {
+func (r SaveAiSandboxTemplateResponse) GetJSON202() *SandboxTemplateDto {
 	return r.JSON202
 }
 
@@ -27111,6 +27557,317 @@ func (r MoveProjectResourceResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r MoveProjectResourceResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListServiceTokensResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *CursorPagePublicServiceTokenDto
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListServiceTokensResponse) GetJSON200() *CursorPagePublicServiceTokenDto {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListServiceTokensResponse) GetApplicationproblemJSON401() *ProblemDetail {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListServiceTokensResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r ListServiceTokensResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r ListServiceTokensResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r ListServiceTokensResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListServiceTokensResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListServiceTokensResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListServiceTokensResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateServiceTokenResponse201Headers the declared response headers of an HTTP 201 response for CreateServiceToken
+type CreateServiceTokenResponse201Headers struct {
+	Location *string
+}
+
+type CreateServiceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *PublicServiceTokenCreatedDto
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *ProblemDetail
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ProblemDetail
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateServiceTokenResponse201Headers
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateServiceTokenResponse) GetJSON201() *PublicServiceTokenCreatedDto {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON400() *ProblemDetail {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON401() *ProblemDetail {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON409() *ProblemDetail {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON422() *ProblemDetail {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r CreateServiceTokenResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateServiceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateServiceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateServiceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateServiceTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeServiceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r RevokeServiceTokenResponse) GetApplicationproblemJSON401() *ProblemDetail {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RevokeServiceTokenResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RevokeServiceTokenResponse) GetApplicationproblemJSON404() *ProblemDetail {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r RevokeServiceTokenResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r RevokeServiceTokenResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeServiceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeServiceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeServiceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeServiceTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetServiceTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PublicServiceTokenDto
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetServiceTokenResponse) GetJSON200() *PublicServiceTokenDto {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetServiceTokenResponse) GetApplicationproblemJSON401() *ProblemDetail {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetServiceTokenResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetServiceTokenResponse) GetApplicationproblemJSON404() *ProblemDetail {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetServiceTokenResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r GetServiceTokenResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r GetServiceTokenResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetServiceTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetServiceTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetServiceTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -34855,7 +35612,7 @@ func (c *ClientWithResponses) GetKubernetesNodeMetricWithResponse(ctx context.Co
 
 // CreateKubernetesClusterTokenWithResponse Get a 15-minute cluster token
 //
-// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
+// Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -35226,7 +35983,7 @@ func (c *ClientWithResponses) CreateProjectWithResponse(ctx context.Context, par
 
 // DeleteProjectWithResponse Delete a project
 //
-// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403.
+// Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403, or 404 if it cannot read the project.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -35254,7 +36011,7 @@ func (c *ClientWithResponses) GetProjectWithResponse(ctx context.Context, id str
 
 // UpdateProjectWithBodyWithResponse Rename a project
 //
-// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -35269,7 +36026,7 @@ func (c *ClientWithResponses) UpdateProjectWithBodyWithResponse(ctx context.Cont
 
 // UpdateProjectWithResponse Rename a project
 //
-// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+// Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -35299,7 +36056,7 @@ func (c *ClientWithResponses) ListProjectResourcesWithResponse(ctx context.Conte
 
 // MoveProjectResourceWithResponse Move a resource into a project
 //
-// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.
+// Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project or the resource.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -35310,6 +36067,81 @@ func (c *ClientWithResponses) MoveProjectResourceWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseMoveProjectResourceResponse(rsp)
+}
+
+// ListServiceTokensWithResponse List the account's service-account tokens
+//
+// Includes revoked and expired tokens. The secret is never returned: it is shown once, when the token is created.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/service-tokens (the `ListServiceTokens` operationId).
+func (c *ClientWithResponses) ListServiceTokensWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListServiceTokensResponse, error) {
+	rsp, err := c.ListServiceTokens(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListServiceTokensResponse(rsp)
+}
+
+// CreateServiceTokenWithBodyWithResponse Create a service-account token
+//
+// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+func (c *ClientWithResponses) CreateServiceTokenWithBodyWithResponse(ctx context.Context, params *CreateServiceTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateServiceTokenResponse, error) {
+	rsp, err := c.CreateServiceTokenWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateServiceTokenResponse(rsp)
+}
+
+// CreateServiceTokenWithResponse Create a service-account token
+//
+// The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /v1/service-tokens (the `CreateServiceToken` operationId).
+func (c *ClientWithResponses) CreateServiceTokenWithResponse(ctx context.Context, params *CreateServiceTokenParams, body CreateServiceTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateServiceTokenResponse, error) {
+	rsp, err := c.CreateServiceToken(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateServiceTokenResponse(rsp)
+}
+
+// RevokeServiceTokenWithResponse Revoke a service-account token
+//
+// The token stops working at once. Revoking narrows reach, so it needs no protected action. It also needs read:tokens, because the token is looked up first.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /v1/service-tokens/{id} (the `RevokeServiceToken` operationId).
+func (c *ClientWithResponses) RevokeServiceTokenWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*RevokeServiceTokenResponse, error) {
+	rsp, err := c.RevokeServiceToken(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeServiceTokenResponse(rsp)
+}
+
+// GetServiceTokenWithResponse Get one service-account token
+//
+// The secret is never returned.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /v1/service-tokens/{id} (the `GetServiceToken` operationId).
+func (c *ClientWithResponses) GetServiceTokenWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetServiceTokenResponse, error) {
+	rsp, err := c.GetServiceToken(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetServiceTokenResponse(rsp)
 }
 
 // ListSshKeysWithResponse List the token's own SSH keys
@@ -36347,7 +37179,7 @@ func (c *ClientWithResponses) ListVmSshKeysWithResponse(ctx context.Context, id 
 
 // DetachVmSshKeyWithResponse Take an SSH key away from a virtual machine
 //
-// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.
+// Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner. A key that is not on this VM answers 404, so a repeat of a successful detach does too.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -37105,7 +37937,7 @@ func ParseListAiSandboxesResponse(rsp *http.Response) (*ListAiSandboxesResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest CursorPageSandboxDto
+		var dest CursorPagePublicSandboxDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37264,7 +38096,7 @@ func ParseListAiSandboxTemplatesResponse(rsp *http.Response) (*ListAiSandboxTemp
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest CursorPageSandboxTemplateDto
+		var dest CursorPagePublicSandboxTemplateDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37389,7 +38221,7 @@ func ParseGetAiSandboxTemplateResponse(rsp *http.Response) (*GetAiSandboxTemplat
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest map[string]interface{}
+		var dest SandboxTemplateDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37507,7 +38339,7 @@ func ParseGetAiSandboxResponse(rsp *http.Response) (*GetAiSandboxResponse, error
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest map[string]interface{}
+		var dest SandboxDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37643,7 +38475,7 @@ func ParsePauseAiSandboxResponse(rsp *http.Response) (*PauseAiSandboxResponse, e
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest map[string]interface{}
+		var dest SandboxDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37711,7 +38543,7 @@ func ParseResumeAiSandboxResponse(rsp *http.Response) (*ResumeAiSandboxResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest map[string]interface{}
+		var dest SandboxDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -37779,7 +38611,7 @@ func ParseSaveAiSandboxTemplateResponse(rsp *http.Response) (*SaveAiSandboxTempl
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
-		var dest map[string]interface{}
+		var dest SandboxTemplateDto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -43113,6 +43945,266 @@ func ParseMoveProjectResourceResponse(rsp *http.Response) (*MoveProjectResourceR
 			return nil, err
 		}
 		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListServiceTokensResponse parses an HTTP response from a ListServiceTokensWithResponse call
+func ParseListServiceTokensResponse(rsp *http.Response) (*ListServiceTokensResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListServiceTokensResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest CursorPagePublicServiceTokenDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateServiceTokenResponse parses an HTTP response from a CreateServiceTokenWithResponse call
+func ParseCreateServiceTokenResponse(rsp *http.Response) (*CreateServiceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateServiceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PublicServiceTokenCreatedDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateServiceTokenResponse201Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: "uri-reference"}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers201 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRevokeServiceTokenResponse parses an HTTP response from a RevokeServiceTokenWithResponse call
+func ParseRevokeServiceTokenResponse(rsp *http.Response) (*RevokeServiceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeServiceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetServiceTokenResponse parses an HTTP response from a GetServiceTokenWithResponse call
+func ParseGetServiceTokenResponse(rsp *http.Response) (*GetServiceTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetServiceTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PublicServiceTokenDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ProblemDetail

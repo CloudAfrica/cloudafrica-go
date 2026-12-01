@@ -30,6 +30,36 @@
           }
         }
       },
+      "CreateSandboxRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 120
+          },
+          "vcpu": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "memMib": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "ttlSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "templateId": {
+            "type": "string"
+          }
+        }
+      },
       "CursorPagePublicAccountSshKeyDto": {
         "type": "object",
         "properties": {
@@ -324,6 +354,48 @@
           }
         }
       },
+      "CursorPagePublicSandboxDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
+      "CursorPagePublicSandboxTemplateDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SandboxTemplateDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
+      "CursorPagePublicServiceTokenDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicServiceTokenDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
       "CursorPagePublicSshKeyDto": {
         "type": "object",
         "properties": {
@@ -471,34 +543,6 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PublicVpcDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        }
-      },
-      "CursorPageSandboxDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            }
-          },
-          "nextCursor": {
-            "type": "string"
-          }
-        }
-      },
-      "CursorPageSandboxTemplateDto": {
-        "type": "object",
-        "properties": {
-          "data": {
-            "type": "array",
-            "items": {
-              "type": "object"
             }
           },
           "nextCursor": {
@@ -709,7 +753,7 @@
         "properties": {
           "accountId": {
             "type": "string",
-            "description": "Account UUID the token is bound to."
+            "description": "The account the token is bound to."
           },
           "accountName": {
             "type": "string",
@@ -3407,6 +3451,129 @@
           }
         }
       },
+      "PublicServiceTokenCreateRequest": {
+        "description": "A service-account token to create.",
+        "type": "object",
+        "required": [
+          "name",
+          "scopes",
+          "expiresAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A name for the token, unique among the account's service tokens."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The scopes the token carries. Each must be one the caller's own sign-in holds."
+          },
+          "level": {
+            "type": "string",
+            "description": "What the token may do beyond its scopes: viewer, operator, admin or none. Default none."
+          },
+          "projectId": {
+            "type": "string",
+            "description": "Limit the token to one project."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ],
+            "description": "When the token stops working. Required, and at most 365 days from now."
+          }
+        }
+      },
+      "PublicServiceTokenCreatedDto": {
+        "description": "A newly created service-account token and its secret.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The token's id, as `GET /v1/service-tokens` lists it."
+          },
+          "token": {
+            "type": "string",
+            "description": "The secret. It appears in this response only: store it now. Absent when the response is a replay of an earlier create under the same Idempotency-Key."
+          },
+          "details": {
+            "$ref": "#/components/schemas/PublicServiceTokenDto",
+            "description": "The token's row.",
+            "type": "object"
+          }
+        }
+      },
+      "PublicServiceTokenDto": {
+        "type": "object",
+        "description": "One service-account token of the account.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The token's id."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the token was created with."
+          },
+          "prefix": {
+            "type": "string",
+            "description": "The first characters of the secret, enough to recognise the token."
+          },
+          "scopes": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "The scopes the token carries."
+          },
+          "level": {
+            "type": "string",
+            "description": "What the token may do beyond its scopes: viewer, operator, admin or none."
+          },
+          "projectId": {
+            "type": "string",
+            "description": "The project the token is limited to, when it is."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ],
+            "description": "When the token was created."
+          },
+          "lastUsedAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ],
+            "description": "When the token was last used; absent if it never was."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ],
+            "description": "When the token stops working."
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ],
+            "description": "When the token was revoked; absent while it is live."
+          }
+        }
+      },
       "PublicSetBackupProtectedRequest": {
         "description": "Whether the backup is protected from rotation.",
         "type": "object",
@@ -3789,7 +3956,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Stable UUID identifier."
+            "description": "Stable identifier."
           },
           "name": {
             "type": "string",
@@ -4174,6 +4341,88 @@
           }
         }
       },
+      "SandboxDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vcpu": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memMib": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "template": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ]
+          },
+          "statusChangedAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ]
+          },
+          "egress": {
+            "type": "string"
+          }
+        }
+      },
+      "SandboxTemplateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vcpu": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "memMib": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "examples": [
+              "2022-03-10T16:15:50Z"
+            ]
+          }
+        }
+      },
       "Skipped": {
         "type": "object",
         "description": "A VM or virtual IP left out of the zone.",
@@ -4318,6 +4567,10 @@
     {
       "name": "Placement groups",
       "description": "Group virtual machines so they are placed together or kept apart."
+    },
+    {
+      "name": "Service tokens",
+      "description": "Create, list and revoke service-account tokens. Only a signed-in person can; a token cannot create another."
     },
     {
       "name": "Sandboxes",
@@ -4877,7 +5130,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CursorPageSandboxDto"
+                  "$ref": "#/components/schemas/CursorPagePublicSandboxDto"
                 }
               }
             }
@@ -4973,7 +5226,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$ref": "#/components/schemas/CreateSandboxRequest"
               }
             }
           },
@@ -5134,7 +5387,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CursorPageSandboxTemplateDto"
+                  "$ref": "#/components/schemas/CursorPagePublicSandboxTemplateDto"
                 }
               }
             }
@@ -5233,7 +5486,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SandboxTemplateDto"
                 }
               }
             }
@@ -5431,7 +5684,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SandboxDto"
                 }
               }
             }
@@ -5749,7 +6002,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SandboxDto"
                 }
               }
             }
@@ -5858,7 +6111,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SandboxDto"
                 }
               }
             }
@@ -5985,7 +6238,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/SandboxTemplateDto"
                 }
               }
             },
@@ -12085,7 +12338,7 @@
     "/v1/kubernetes/clusters/{id}/token": {
       "post": {
         "summary": "Get a 15-minute cluster token",
-        "description": "Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.",
+        "description": "Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.",
         "operationId": "createKubernetesClusterToken",
         "tags": [
           "Kubernetes"
@@ -14368,7 +14621,7 @@
     "/v1/projects/{id}": {
       "patch": {
         "summary": "Rename a project",
-        "description": "Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.",
+        "description": "Changes the display name only. Answers with the renamed project. 409 if the account already has a project with this name, ignoring case. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project.",
         "operationId": "updateProject",
         "tags": [
           "Projects"
@@ -14591,7 +14844,7 @@
       },
       "delete": {
         "summary": "Delete a project",
-        "description": "Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403.",
+        "description": "Only an empty project that is not the account's default and not managed by the platform can be deleted; anything else answers 409, so move its resources out first. Only an account admin's personal token can delete a project: every account-service token is refused with 403, or 404 if it cannot read the project.",
         "operationId": "deleteProject",
         "tags": [
           "Projects"
@@ -14818,7 +15071,7 @@
     "/v1/projects/{id}/resources/{resourceId}": {
       "put": {
         "summary": "Move a resource into a project",
-        "description": "Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403.",
+        "description": "Files the resource in this project, moving it out of whichever project it is in now; repeating the call is harmless. Answers with the destination project. Within one account only, and not every kind of resource can be moved: those authorized through a parent, such as public IPs and firewall rules, are refused. Needs an account admin's personal token or an account-service token with service_admin; any other credential is refused with 403, or 404 if it cannot read the project or the resource.",
         "operationId": "moveProjectResource",
         "tags": [
           "Projects"
@@ -14927,6 +15180,413 @@
           {
             "ApiToken": [
               "write:projects"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/service-tokens": {
+      "get": {
+        "summary": "List the account's service-account tokens",
+        "description": "Includes revoked and expired tokens. The secret is never returned: it is shown once, when the token is created.",
+        "operationId": "listServiceTokens",
+        "tags": [
+          "Service tokens"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPagePublicServiceTokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "read:tokens"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a service-account token",
+        "description": "The secret is in this response only. The scopes must be ones the caller's own sign-in holds, and none of them may be a tokens scope. The expiry is required and at most 365 days away. Requires protected:tokens, so the sign-in must be paired for protected actions. If the level cannot be granted, the token is revoked and the error returned. Must carry an Idempotency-Key header: a retry under the same key replays the first call's response without the secret, rather than creating a second token.",
+        "operationId": "createServiceToken",
+        "tags": [
+          "Service tokens"
+        ],
+        "parameters": [
+          {
+            "description": "Client-chosen key, 1-255 printable ASCII characters, unique per logical request. A retry under the same key replays the first outcome instead of repeating the write: 409 while the first call is still in flight, and 422 if the key is reused for a different request.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicServiceTokenCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicServiceTokenCreatedDto"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "description": "URL of the created resource, a root-relative path.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri-reference"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "protected:tokens"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/service-tokens/{id}": {
+      "delete": {
+        "summary": "Revoke a service-account token",
+        "description": "The token stops working at once. Revoking narrows reach, so it needs no protected action. It also needs read:tokens, because the token is looked up first.",
+        "operationId": "revokeServiceToken",
+        "tags": [
+          "Service tokens"
+        ],
+        "parameters": [
+          {
+            "description": "The token's id.",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "write:tokens"
+            ]
+          }
+        ]
+      },
+      "get": {
+        "summary": "Get one service-account token",
+        "description": "The secret is never returned.",
+        "operationId": "getServiceToken",
+        "tags": [
+          "Service tokens"
+        ],
+        "parameters": [
+          {
+            "description": "The token's id.",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicServiceTokenDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "read:tokens"
             ]
           }
         ]
@@ -21159,7 +21819,7 @@
     "/v1/vms/{id}/ssh-keys/{keyId}": {
       "delete": {
         "summary": "Take an SSH key away from a virtual machine",
-        "description": "Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner.",
+        "description": "Does not delete the key; it stops being installed on this VM. The key may be another member's. `GET /v1/vms/{id}/ssh-keys` gives the ids on this VM. `GET /v1/account/ssh-keys` finds a key across the account's servers, with its owner. A key that is not on this VM answers 404, so a repeat of a successful detach does too.",
         "operationId": "detachVmSshKey",
         "tags": [
           "SSH keys"
@@ -24207,16 +24867,16 @@
   },
   "x-tagGroups": [
     {
-      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
-        "Projects"
-      ]
+        "Projects",
+        "Service tokens"
+      ],
+      "name": "Account"
     },
     {
-      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -24224,49 +24884,50 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ]
+      ],
+      "name": "Compute"
     },
     {
-      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ]
+      ],
+      "name": "Networking"
     },
     {
-      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ]
+      ],
+      "name": "Backup"
     },
     {
-      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ]
+      ],
+      "name": "Storage"
     },
     {
-      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ]
+      ],
+      "name": "Billing"
     },
     {
-      "name": "Team",
       "tags": [
         "Members"
-      ]
+      ],
+      "name": "Team"
     },
     {
-      "name": "Support",
       "tags": [
         "Support"
-      ]
+      ],
+      "name": "Support"
     }
   ]
 }
