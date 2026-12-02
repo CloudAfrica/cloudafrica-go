@@ -1582,6 +1582,9 @@ type PublicCreateVmRequest struct {
 	// SshKeyIds SSH key ids to install (max 32).
 	SshKeyIds *[]string `json:"sshKeyIds,omitempty"`
 
+	// Tags Optional customer tags for the VM: key to value. Keys are 1-63 characters of a-z, 0-9, '.', '_' and '-', starting and ending with a letter or digit. Values are up to 255 characters with no control characters. At most 50 tags. 400 when any entry is invalid.
+	Tags *map[string]string `json:"tags,omitempty"`
+
 	// TermsAccepted Acceptance of the terms of use.
 	TermsAccepted bool `json:"termsAccepted"`
 
@@ -2768,6 +2771,9 @@ type PublicVmDto struct {
 	// Status Power state (running / stopped / starting / stopping).
 	Status *string `json:"status,omitempty"`
 
+	// Tags Tags on the VM: key/value labels you set. Always present; {} when there are none.
+	Tags *map[string]string `json:"tags,omitempty"`
+
 	// VpcId Id of the VPC the VM is in, as the VPC routes use it; absent when the VM is in no VPC.
 	VpcId *string `json:"vpcId,omitempty"`
 
@@ -2829,6 +2835,12 @@ type PublicVmPublicIpDto struct {
 
 	// TargetLeaseId The private address (a leaseId from GET /v1/vms/{id}/private-ips) this public IP is paired with; null when it follows the primary interface.
 	TargetLeaseId *string `json:"targetLeaseId,omitempty"`
+}
+
+// PublicVmTagsRequest The complete set of tags for the VM. It replaces the existing tags. Send {} to clear them.
+type PublicVmTagsRequest struct {
+	// Tags Up to 50 tags. A key is 1-63 characters of a-z, 0-9, dot, dash or underscore, starting and ending with a letter or digit. A value is 0-255 characters, no control characters.
+	Tags map[string]string `json:"tags"`
 }
 
 // PublicVpcCreateRequest A new VPC to create.
@@ -3403,6 +3415,9 @@ type ListVmsParams struct {
 
 	// Slug Filter by current slug (transient — id is the stable identifier).
 	Slug *string `form:"slug,omitempty" json:"slug,omitempty"`
+
+	// Tag Filter by tag. `env` keeps VMs that have the key env. `env=prod` keeps VMs whose env is exactly prod. Repeat the parameter to require several tags. 400 if a filter is not a valid key or key=value.
+	Tag *[]string `form:"tag,omitempty" json:"tag,omitempty"`
 }
 
 // CreateVmParams defines parameters for CreateVm.
@@ -3707,6 +3722,9 @@ type AttachVmNetworkInterfaceJSONRequestBody = PublicAttachNicRequest
 
 // CreateVmPrivateIpJSONRequestBody defines body for CreateVmPrivateIp for application/json ContentType.
 type CreateVmPrivateIpJSONRequestBody = PublicAddPrivateIpRequest
+
+// SetVmTagsJSONRequestBody defines body for SetVmTags for application/json ContentType.
+type SetVmTagsJSONRequestBody = PublicVmTagsRequest
 
 // CreateVpcJSONRequestBody defines body for CreateVpc for application/json ContentType.
 type CreateVpcJSONRequestBody = PublicVpcCreateRequest
@@ -4866,7 +4884,7 @@ type ClientInterface interface {
 
 	// ListVms List virtual machines in the account
 	//
-	// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing.
+	// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing. Filter by tag with `tag`.
 	//
 	// Corresponds with GET /v1/vms (the `ListVms` operationId).
 	ListVms(ctx context.Context, params *ListVmsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5306,6 +5324,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /v1/vms/{id}/ssh-keys/{keyId} (the `AttachVmSshKey` operationId).
 	AttachVmSshKey(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetVmTagsWithBody Set the tags of a virtual machine
+	//
+	// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+	SetVmTagsWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetVmTags Set the tags of a virtual machine
+	//
+	// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+	SetVmTags(ctx context.Context, id string, body SetVmTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RemoveVmFromVip Take a VM out of a VIP's members
 	//
@@ -7977,7 +8013,7 @@ func (c *Gen) ListVips(ctx context.Context, params *ListVipsParams, reqEditors .
 
 // ListVms List virtual machines in the account
 //
-// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing.
+// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing. Filter by tag with `tag`.
 //
 // Corresponds with GET /v1/vms (the `ListVms` operationId).
 func (c *Gen) ListVms(ctx context.Context, params *ListVmsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -8958,6 +8994,44 @@ func (c *Gen) DetachVmSshKey(ctx context.Context, id string, keyId string, reqEd
 // Corresponds with PUT /v1/vms/{id}/ssh-keys/{keyId} (the `AttachVmSshKey` operationId).
 func (c *Gen) AttachVmSshKey(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAttachVmSshKeyRequest(c.Server, id, keyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetVmTagsWithBody Set the tags of a virtual machine
+//
+// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+func (c *Gen) SetVmTagsWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetVmTagsRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetVmTags Set the tags of a virtual machine
+//
+// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+func (c *Gen) SetVmTags(ctx context.Context, id string, body SetVmTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetVmTagsRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -14813,6 +14887,18 @@ func NewListVmsRequest(server string, params *ListVmsParams) (*http.Request, err
 
 		}
 
+		if params.Tag != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tag", *params.Tag, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -16851,6 +16937,53 @@ func NewAttachVmSshKeyRequest(server string, id string, keyId string) (*http.Req
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewSetVmTagsRequest calls the generic SetVmTags builder with application/json body
+func NewSetVmTagsRequest(server string, id string, body SetVmTagsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetVmTagsRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewSetVmTagsRequestWithBody constructs an http.Request for the SetVmTags method, with any body, and a specified content type
+func NewSetVmTagsRequestWithBody(server string, id string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/vms/%s/tags", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -19194,7 +19327,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListVmsWithResponse List virtual machines in the account
 	//
-	// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing.
+	// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing. Filter by tag with `tag`.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -19684,6 +19817,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /v1/vms/{id}/ssh-keys/{keyId} (the `AttachVmSshKey` operationId).
 	AttachVmSshKeyWithResponse(ctx context.Context, id string, keyId string, reqEditors ...RequestEditorFn) (*AttachVmSshKeyResponse, error)
+
+	// SetVmTagsWithBodyWithResponse Set the tags of a virtual machine
+	//
+	// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+	SetVmTagsWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetVmTagsResponse, error)
+
+	// SetVmTagsWithResponse Set the tags of a virtual machine
+	//
+	// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+	SetVmTagsWithResponse(ctx context.Context, id string, body SetVmTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetVmTagsResponse, error)
 
 	// RemoveVmFromVipWithResponse Take a VM out of a VIP's members
 	//
@@ -32330,6 +32481,89 @@ func (r AttachVmSshKeyResponse) ContentType() string {
 	return ""
 }
 
+type SetVmTagsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PublicVmDto
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ProblemDetail
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetVmTagsResponse) GetJSON200() *PublicVmDto {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r SetVmTagsResponse) GetApplicationproblemJSON400() *ProblemDetail {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SetVmTagsResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r SetVmTagsResponse) GetApplicationproblemJSON404() *ProblemDetail {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r SetVmTagsResponse) GetApplicationproblemJSON409() *ProblemDetail {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r SetVmTagsResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r SetVmTagsResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r SetVmTagsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetVmTagsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetVmTagsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetVmTagsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // RemoveVmFromVipResponse202Headers the declared response headers of an HTTP 202 response for RemoveVmFromVip
 type RemoveVmFromVipResponse202Headers struct {
 	Location *string
@@ -36386,7 +36620,7 @@ func (c *ClientWithResponses) ListVipsWithResponse(ctx context.Context, params *
 
 // ListVmsWithResponse List virtual machines in the account
 //
-// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing.
+// Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing. Filter by tag with `tag`.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -37205,6 +37439,36 @@ func (c *ClientWithResponses) AttachVmSshKeyWithResponse(ctx context.Context, id
 		return nil, err
 	}
 	return ParseAttachVmSshKeyResponse(rsp)
+}
+
+// SetVmTagsWithBodyWithResponse Set the tags of a virtual machine
+//
+// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+func (c *ClientWithResponses) SetVmTagsWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetVmTagsResponse, error) {
+	rsp, err := c.SetVmTagsWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetVmTagsResponse(rsp)
+}
+
+// SetVmTagsWithResponse Set the tags of a virtual machine
+//
+// Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /v1/vms/{id}/tags (the `SetVmTags` operationId).
+func (c *ClientWithResponses) SetVmTagsWithResponse(ctx context.Context, id string, body SetVmTagsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetVmTagsResponse, error) {
+	rsp, err := c.SetVmTags(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetVmTagsResponse(rsp)
 }
 
 // RemoveVmFromVipWithResponse Take a VM out of a VIP's members
@@ -48043,6 +48307,74 @@ func ParseAttachVmSshKeyResponse(rsp *http.Response) (*AttachVmSshKeyResponse, e
 			return nil, err
 		}
 		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetVmTagsResponse parses an HTTP response from a SetVmTagsWithResponse call
+func ParseSetVmTagsResponse(rsp *http.Response) (*SetVmTagsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetVmTagsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PublicVmDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest ProblemDetail

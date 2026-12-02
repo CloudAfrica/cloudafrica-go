@@ -2054,6 +2054,13 @@
           "reservedPublicIpId": {
             "type": "string",
             "description": "Optional. The id of one of the account's unattached Reserved IPs, from GET /v1/vpcs/{id}/reserved-ips, to build the VM onto instead of drawing a public address from the pool. Implies a public IP; publicIp need not be set. 404 when the account does not hold it, 409 when a VM already has it."
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional customer tags for the VM: key to value. Keys are 1-63 characters of a-z, 0-9, '.', '_' and '-', starting and ending with a letter or digit. Values are up to 255 characters with no control characters. At most 50 tags. 400 when any entry is invalid."
           }
         }
       },
@@ -4024,6 +4031,13 @@
           "kubernetesClusterId": {
             "type": "string",
             "description": "Id of the Managed Kubernetes cluster this VM is a worker node of; absent for an ordinary VM. Actions that change a node or its settings are refused on the VM routes."
+          },
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Tags on the VM: key/value labels you set. Always present; {} when there are none."
           }
         }
       },
@@ -4111,6 +4125,22 @@
               "null"
             ],
             "description": "The private address (a leaseId from GET /v1/vms/{id}/private-ips) this public IP is paired with; null when it follows the primary interface."
+          }
+        }
+      },
+      "PublicVmTagsRequest": {
+        "description": "The complete set of tags for the VM. It replaces the existing tags. Send {} to clear them.",
+        "type": "object",
+        "required": [
+          "tags"
+        ],
+        "properties": {
+          "tags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Up to 50 tags. A key is 1-63 characters of a-z, 0-9, dot, dash or underscore, starting and ending with a letter or digit. A value is 0-255 characters, no control characters."
           }
         }
       },
@@ -4528,7 +4558,7 @@
       "email": "support@cloudafrica.net",
       "name": "CloudAfrica Support"
     },
-    "description": "Programmatic access to your CloudAfrica resources. Authenticate with a service-account token (cak_*) generated from the Developer section of the customer portal. Requests are limited per account, by default to 600 a minute of which 120 may be writes (any method other than GET, HEAD or OPTIONS). The RateLimit and RateLimit-Policy response headers report the budget a request drew on.",
+    "description": "Programmatic access to your CloudAfrica resources. Authenticate with a service-account token (cak_*) generated from the API & automation section of the customer portal. Requests are limited per account, by default to 600 a minute of which 120 may be writes (any method other than GET, HEAD or OPTIONS). The RateLimit and RateLimit-Policy response headers report the budget a request drew on.",
     "license": {
       "name": "Proprietary"
     },
@@ -17072,7 +17102,7 @@
     "/v1/vms": {
       "get": {
         "summary": "List virtual machines in the account",
-        "description": "Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing.",
+        "description": "Cursor-paginated: pass `cursor` from the previous response's nextCursor to fetch the next page. Use this to find a VM when you do not have its id: filter by current display name with `slug`, or read every VM in the account. Each row is the full VM, so no second call is needed for its details. When you already hold the VM's id, call getVm instead of listing. Filter by tag with `tag`.",
         "operationId": "listVms",
         "tags": [
           "Virtual machines"
@@ -17100,6 +17130,17 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Filter by tag. `env` keeps VMs that have the key env. `env=prod` keeps VMs whose env is exactly prod. Repeat the parameter to require several tags. 400 if a filter is not a valid key or key=value.",
+            "name": "tag",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           }
         ],
@@ -22029,6 +22070,125 @@
           {
             "ApiToken": [
               "write:ssh-keys"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/vms/{id}/tags": {
+      "put": {
+        "summary": "Set the tags of a virtual machine",
+        "description": "Replaces the whole tag map: tags you leave out are removed, and {} clears them. Requires write:compute. Synchronous: returns the VM with its new tags.",
+        "operationId": "setVmTags",
+        "tags": [
+          "Virtual machines"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicVmTagsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicVmDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "write:compute"
             ]
           }
         ]
