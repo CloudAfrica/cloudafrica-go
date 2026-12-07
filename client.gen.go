@@ -1432,6 +1432,12 @@ type PublicBucketProtectionDto struct {
 	ObjectLock *bool `json:"objectLock,omitempty"`
 }
 
+// PublicBucketRenameRequest A new display name for a bucket.
+type PublicBucketRenameRequest struct {
+	// DisplayName The new display name, at most 120 characters. Empty clears it.
+	DisplayName string `json:"displayName"`
+}
+
 // PublicBucketUsageDto What one bucket is holding, and what has moved in and out of it.
 type PublicBucketUsageDto struct {
 	// BucketName The bucket's real name.
@@ -3606,6 +3612,9 @@ type CreateBucketKeyJSONRequestBody = PublicCreateBucketKeyRequest
 // CreateBucketJSONRequestBody defines body for CreateBucket for application/json ContentType.
 type CreateBucketJSONRequestBody = PublicOrderBucketRequest
 
+// RenameBucketJSONRequestBody defines body for RenameBucket for application/json ContentType.
+type RenameBucketJSONRequestBody = PublicBucketRenameRequest
+
 // DeleteBucketJSONRequestBody defines body for DeleteBucket for application/json ContentType.
 type DeleteBucketJSONRequestBody = PublicDeleteBucketRequest
 
@@ -4108,6 +4117,24 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /v1/buckets/{id} (the `GetBucket` operationId).
 	GetBucket(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenameBucketWithBody Change a bucket's display name
+	//
+	// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+	RenameBucketWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenameBucket Change a bucket's display name
+	//
+	// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+	RenameBucket(ctx context.Context, id string, body RenameBucketJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteBucketWithBody Delete a bucket and everything in it
 	//
@@ -6238,6 +6265,44 @@ func (c *Gen) CreateBucket(ctx context.Context, params *CreateBucketParams, body
 // Corresponds with GET /v1/buckets/{id} (the `GetBucket` operationId).
 func (c *Gen) GetBucket(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetBucketRequest(c.Server, id)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenameBucketWithBody Change a bucket's display name
+//
+// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+func (c *Gen) RenameBucketWithBody(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenameBucketRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenameBucket Change a bucket's display name
+//
+// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+func (c *Gen) RenameBucket(ctx context.Context, id string, body RenameBucketJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenameBucketRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -11095,6 +11160,53 @@ func NewGetBucketRequest(server string, id string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewRenameBucketRequest calls the generic RenameBucket builder with application/json body
+func NewRenameBucketRequest(server string, id string, body RenameBucketJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRenameBucketRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewRenameBucketRequestWithBody constructs an http.Request for the RenameBucket method, with any body, and a specified content type
+func NewRenameBucketRequestWithBody(server string, id string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/v1/buckets/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -18442,6 +18554,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /v1/buckets/{id} (the `GetBucket` operationId).
 	GetBucketWithResponse(ctx context.Context, id string, reqEditors ...RequestEditorFn) (*GetBucketResponse, error)
 
+	// RenameBucketWithBodyWithResponse Change a bucket's display name
+	//
+	// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+	RenameBucketWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenameBucketResponse, error)
+
+	// RenameBucketWithResponse Change a bucket's display name
+	//
+	// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+	RenameBucketWithResponse(ctx context.Context, id string, body RenameBucketJSONRequestBody, reqEditors ...RequestEditorFn) (*RenameBucketResponse, error)
+
 	// DeleteBucketWithBodyWithResponse Delete a bucket and everything in it
 	//
 	// Irreversible: the objects go with the bucket, and the name is never reusable afterwards. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Requires protected:s3. The body must carry confirmBucketName, the bucket's name spelled exactly as the list returns it — the comparison is exact, matching the backend's own. Asynchronous: returns 202 with the operation to poll at Location, and 409 when a delete for this bucket is already in flight. 503 when the control plane is unavailable: the gateway renders it as its generic upstream-unavailable, an instruction to retry shortly.
@@ -22680,6 +22810,89 @@ func (r GetBucketResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetBucketResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RenameBucketResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PublicBucketDto
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *ProblemDetail
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *ProblemDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *ProblemDetail
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *ProblemDetail
+	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
+	ApplicationproblemJSON500 *ProblemDetail
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RenameBucketResponse) GetJSON200() *PublicBucketDto {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r RenameBucketResponse) GetApplicationproblemJSON400() *ProblemDetail {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r RenameBucketResponse) GetApplicationproblemJSON401() *ProblemDetail {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RenameBucketResponse) GetApplicationproblemJSON403() *ProblemDetail {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RenameBucketResponse) GetApplicationproblemJSON404() *ProblemDetail {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r RenameBucketResponse) GetApplicationproblemJSON429() *ProblemDetail {
+	return r.ApplicationproblemJSON429
+}
+
+// GetApplicationproblemJSON500 returns the response for an HTTP 500 `application/problem+json` response
+func (r RenameBucketResponse) GetApplicationproblemJSON500() *ProblemDetail {
+	return r.ApplicationproblemJSON500
+}
+
+// GetBody returns the raw response body bytes
+func (r RenameBucketResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RenameBucketResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RenameBucketResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RenameBucketResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35141,6 +35354,36 @@ func (c *ClientWithResponses) GetBucketWithResponse(ctx context.Context, id stri
 	return ParseGetBucketResponse(rsp)
 }
 
+// RenameBucketWithBodyWithResponse Change a bucket's display name
+//
+// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+func (c *ClientWithResponses) RenameBucketWithBodyWithResponse(ctx context.Context, id string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenameBucketResponse, error) {
+	rsp, err := c.RenameBucketWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenameBucketResponse(rsp)
+}
+
+// RenameBucketWithResponse Change a bucket's display name
+//
+// Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PATCH /v1/buckets/{id} (the `RenameBucket` operationId).
+func (c *ClientWithResponses) RenameBucketWithResponse(ctx context.Context, id string, body RenameBucketJSONRequestBody, reqEditors ...RequestEditorFn) (*RenameBucketResponse, error) {
+	rsp, err := c.RenameBucket(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenameBucketResponse(rsp)
+}
+
 // DeleteBucketWithBodyWithResponse Delete a bucket and everything in it
 //
 // Irreversible: the objects go with the bucket, and the name is never reusable afterwards. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Requires protected:s3. The body must carry confirmBucketName, the bucket's name spelled exactly as the list returns it — the comparison is exact, matching the backend's own. Asynchronous: returns 202 with the operation to poll at Location, and 409 when a delete for this bucket is already in flight. 503 when the control plane is unavailable: the gateway renders it as its generic upstream-unavailable, an instruction to retry shortly.
@@ -40006,6 +40249,74 @@ func ParseGetBucketResponse(rsp *http.Response) (*GetBucketResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRenameBucketResponse parses an HTTP response from a RenameBucketWithResponse call
+func ParseRenameBucketResponse(rsp *http.Response) (*RenameBucketResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RenameBucketResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PublicBucketDto
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest ProblemDetail

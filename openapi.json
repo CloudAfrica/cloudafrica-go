@@ -1776,6 +1776,19 @@
           }
         }
       },
+      "PublicBucketRenameRequest": {
+        "description": "A new display name for a bucket.",
+        "type": "object",
+        "required": [
+          "displayName"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "description": "The new display name, at most 120 characters. Empty clears it."
+          }
+        }
+      },
       "PublicBucketUsageDto": {
         "description": "What one bucket is holding, and what has moved in and out of it.",
         "type": "object",
@@ -8087,6 +8100,124 @@
       }
     },
     "/v1/buckets/{id}": {
+      "patch": {
+        "summary": "Change a bucket's display name",
+        "description": "Changes the label only. The bucket's name, and every endpoint URL, policy and grant that names it, stay as they are. An empty displayName clears the label: displayName then reads back empty and name is unchanged. Requires write:s3. Needs read:s3 as well as this route's own scope: the bucket is named by id, and the gateway resolves it through the account's gated bucket list, which is itself a read:s3 route. Answers 200 with the bucket.",
+        "operationId": "renameBucket",
+        "tags": [
+          "Buckets"
+        ],
+        "parameters": [
+          {
+            "description": "The bucket's id, as GET /v1/buckets returns in `id` — not its name.",
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicBucketRenameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicBucketDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "write:s3"
+            ]
+          }
+        ]
+      },
       "get": {
         "summary": "Get an object storage bucket",
         "operationId": "getBucket",
@@ -25027,16 +25158,17 @@
   },
   "x-tagGroups": [
     {
+      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
         "Projects",
         "Service tokens"
-      ],
-      "name": "Account"
+      ]
     },
     {
+      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -25044,50 +25176,49 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ],
-      "name": "Compute"
+      ]
     },
     {
+      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ],
-      "name": "Networking"
+      ]
     },
     {
+      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ],
-      "name": "Backup"
+      ]
     },
     {
+      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ],
-      "name": "Storage"
+      ]
     },
     {
+      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ],
-      "name": "Billing"
+      ]
     },
     {
+      "name": "Team",
       "tags": [
         "Members"
-      ],
-      "name": "Team"
+      ]
     },
     {
+      "name": "Support",
       "tags": [
         "Support"
-      ],
-      "name": "Support"
+      ]
     }
   ]
 }
