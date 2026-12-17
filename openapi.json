@@ -5750,6 +5750,13 @@
         },
         "responses": {
           "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxDto"
+                }
+              }
+            },
             "description": "Created",
             "headers": {
               "Location": {
@@ -14650,6 +14657,13 @@
         },
         "responses": {
           "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryStore"
+                }
+              }
+            },
             "description": "Created",
             "headers": {
               "Location": {
@@ -27758,17 +27772,16 @@
   },
   "x-tagGroups": [
     {
-      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
         "Projects",
         "Service tokens"
-      ]
+      ],
+      "name": "Account"
     },
     {
-      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -27776,56 +27789,57 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ]
+      ],
+      "name": "Compute"
     },
     {
-      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ]
+      ],
+      "name": "Networking"
     },
     {
-      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ]
+      ],
+      "name": "Backup"
     },
     {
-      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ]
+      ],
+      "name": "Storage"
     },
     {
-      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ]
+      ],
+      "name": "Billing"
     },
     {
-      "name": "Team",
       "tags": [
         "Members"
-      ]
+      ],
+      "name": "Team"
     },
     {
-      "name": "Support",
       "tags": [
         "Support"
-      ]
+      ],
+      "name": "Support"
     },
     {
-      "name": "AI",
       "tags": [
         "Memory",
         "Channel"
-      ]
+      ],
+      "name": "AI"
     }
   ]
 }
