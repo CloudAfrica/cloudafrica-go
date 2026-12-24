@@ -438,6 +438,34 @@
           }
         }
       },
+      "CursorPagePublicTeamDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTeamDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
+      "CursorPagePublicTeamMemberDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicTeamMemberDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
+          }
+        }
+      },
       "CursorPagePublicTransactionDto": {
         "type": "object",
         "properties": {
@@ -4713,6 +4741,81 @@
           }
         }
       },
+      "PublicTeamCreateRequest": {
+        "description": "A team to create.",
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "1 to 100 characters, with no `/`. Unique among the account's teams."
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "Whether only members can read the team's content. Defaults to false."
+          }
+        }
+      },
+      "PublicTeamDto": {
+        "description": "One team of the account.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The team's id."
+          },
+          "name": {
+            "type": "string",
+            "description": "The team's name."
+          },
+          "closed": {
+            "type": "boolean",
+            "description": "A closed team's content is readable by its members only."
+          },
+          "member": {
+            "type": "boolean",
+            "description": "Whether the caller is in the team. Always false for a service token."
+          }
+        }
+      },
+      "PublicTeamMemberDto": {
+        "description": "One member of a team.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A person's id, or a service token's id."
+          },
+          "type": {
+            "type": "string",
+            "description": "`person` or `serviceToken`.",
+            "enum": [
+              "person",
+              "serviceToken"
+            ]
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The person's name, or the token's."
+          }
+        }
+      },
+      "PublicTeamMemberRequest": {
+        "description": "One team member, named by exactly one of the two ids.",
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "A person's id, as `GET /v1/members` returns it."
+          },
+          "serviceTokenId": {
+            "type": "string",
+            "description": "A service token's id, as `GET /v1/service-tokens` lists it for a signed-in person, or as that service token reads it from `GET /v1/me`."
+          }
+        }
+      },
       "PublicTransactionDto": {
         "description": "One transaction on the account: an invoice or a credit note.",
         "type": "object",
@@ -5574,6 +5677,10 @@
     {
       "name": "Members",
       "description": "Invite team members and manage their roles."
+    },
+    {
+      "name": "Teams",
+      "description": "Group people and service tokens into teams."
     },
     {
       "name": "Support",
@@ -14692,7 +14799,7 @@
     "/v1/kubernetes/clusters/{id}/token": {
       "post": {
         "summary": "Get a 15-minute cluster token",
-        "description": "Trades your API token for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and a paired elevation secret in X-CloudAfrica-Elevation. Only an account owner or admin's own personal token can mint; a token without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.",
+        "description": "Trades your API token or sign-in for a Kubernetes cluster token, answered in the shape kubectl's exec plugin reads. The token has cluster-admin rights on that one cluster and expires after 15 minutes. Needs protected:compute and pairing: a personal token sends its paired elevation secret in X-CloudAfrica-Elevation, and a sign-in is paired for protected actions. Only an account owner or admin can mint, with their own personal token or sign-in; a caller without manage rights on the account is answered 403, or 404 if it cannot read the cluster; any other caller 404. 409 while the cluster's state does not allow a login; 503 while cluster login is not available yet. An Idempotency-Key on this call replays an empty 200, not the token: mint again without one.",
         "operationId": "createKubernetesClusterToken",
         "tags": [
           "Kubernetes"
@@ -21426,6 +21533,567 @@
           {
             "ApiToken": [
               "write:support"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/teams": {
+      "get": {
+        "summary": "List the account's teams",
+        "description": "Teams group people and service tokens. An owner or admin sees every team; anyone else sees open teams and their own. A service token sees open teams only. Ordered by name. Cursor-paginated: follow nextCursor via `?cursor=`.",
+        "operationId": "listTeams",
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "description": "The previous response's nextCursor; leave out for the first page. A malformed cursor, or one from a different kind of list, is 400. Send it only to the route that returned it.",
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, a whole number from 1 to 200; defaults to 50. Any other value is 400.",
+            "schema": {
+              "type": "integer"
+            },
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPagePublicTeamDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "read:team"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "summary": "Create a team",
+        "description": "The new team has no members, the caller included: add them with addTeamMember. Needs an owner or admin with protected:team; a service token cannot change teams.",
+        "operationId": "createTeam",
+        "tags": [
+          "Teams"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicTeamCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicTeamDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The name is taken, or the account has its full number of teams.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "protected:team"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/teams/{teamId}/members": {
+      "get": {
+        "summary": "List a team's members",
+        "description": "For the team's members and anyone who can see the account's members; a closed team needs membership or permission to manage members. A service token gets 404. Ordered by name. Cursor-paginated.",
+        "operationId": "listTeamMembers",
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The previous response's nextCursor; leave out for the first page. A malformed cursor, or one from a different kind of list, is 400. Send it only to the route that returned it.",
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, a whole number from 1 to 200; defaults to 50. Any other value is 400.",
+            "schema": {
+              "type": "integer"
+            },
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CursorPagePublicTeamMemberDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "read:team"
+            ]
+          }
+        ]
+      },
+      "post": {
+        "summary": "Add a member to a team",
+        "description": "Adding someone already in the team changes nothing. Needs an owner or admin with protected:team; a service token cannot change teams.",
+        "operationId": "addTeamMember",
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicTeamMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "protected:team"
+            ]
+          }
+        ]
+      }
+    },
+    "/v1/teams/{teamId}/members/actions/remove": {
+      "post": {
+        "summary": "Remove a member from a team",
+        "description": "A person removed from a closed team loses access to its content. 404 when they are not in the team. Needs an owner or admin with protected:team; a service token cannot change teams.",
+        "operationId": "removeTeamMember",
+        "tags": [
+          "Teams"
+        ],
+        "parameters": [
+          {
+            "name": "teamId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicTeamMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "RateLimited": {
+                    "$ref": "#/components/examples/RateLimited"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                },
+                "examples": {
+                  "InternalError": {
+                    "$ref": "#/components/examples/InternalError"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ApiToken": [
+              "protected:team"
             ]
           }
         ]
@@ -29573,16 +30241,17 @@
   },
   "x-tagGroups": [
     {
+      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
         "Projects",
         "Service tokens"
-      ],
-      "name": "Account"
+      ]
     },
     {
+      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -29590,57 +30259,57 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ],
-      "name": "Compute"
+      ]
     },
     {
+      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ],
-      "name": "Networking"
+      ]
     },
     {
+      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ],
-      "name": "Backup"
+      ]
     },
     {
+      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ],
-      "name": "Storage"
+      ]
     },
     {
+      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ],
-      "name": "Billing"
+      ]
     },
     {
+      "name": "Members",
       "tags": [
-        "Members"
-      ],
-      "name": "Members"
+        "Members",
+        "Teams"
+      ]
     },
     {
+      "name": "Support",
       "tags": [
         "Support"
-      ],
-      "name": "Support"
+      ]
     },
     {
+      "name": "AI",
       "tags": [
         "Memory",
         "Channel"
-      ],
-      "name": "AI"
+      ]
     }
   ]
 }
