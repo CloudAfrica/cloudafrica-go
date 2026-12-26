@@ -3395,7 +3395,7 @@
           },
           "apiServerEndpoint": {
             "type": "string",
-            "description": "The API server address; absent until the cluster has one."
+            "description": "The API server's private address, reachable over a Managed VPN; the kubeconfig names the public hostname. Absent until the cluster has one."
           },
           "workers": {
             "type": "integer",
@@ -15141,6 +15141,16 @@
               }
             }
           },
+          "409": {
+            "description": "This person cannot be added to the account.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too Many Requests",
             "content": {
@@ -15510,7 +15520,7 @@
     "/v1/members/{userId}/role": {
       "put": {
         "summary": "Change a member's role",
-        "description": "`operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.",
+        "description": "`operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.",
         "operationId": "updateMemberRole",
         "tags": [
           "Members"
@@ -15571,6 +15581,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The role changed while this request ran, or this member's role cannot be changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -30241,17 +30261,16 @@
   },
   "x-tagGroups": [
     {
-      "name": "Account",
       "tags": [
         "Account",
         "Operations",
         "Activity",
         "Projects",
         "Service tokens"
-      ]
+      ],
+      "name": "Account"
     },
     {
-      "name": "Compute",
       "tags": [
         "Virtual machines",
         "Disks & interfaces",
@@ -30259,57 +30278,58 @@
         "Placement groups",
         "Sandboxes",
         "Kubernetes"
-      ]
+      ],
+      "name": "Compute"
     },
     {
-      "name": "Networking",
       "tags": [
         "VPCs",
         "IP addresses",
         "Firewall rules"
-      ]
+      ],
+      "name": "Networking"
     },
     {
-      "name": "Backup",
       "tags": [
         "Backups",
         "Backup policies"
-      ]
+      ],
+      "name": "Backup"
     },
     {
-      "name": "Storage",
       "tags": [
         "Buckets",
         "Access keys"
-      ]
+      ],
+      "name": "Storage"
     },
     {
-      "name": "Billing",
       "tags": [
         "Balance & details",
         "Transactions",
         "Cards"
-      ]
+      ],
+      "name": "Billing"
     },
     {
-      "name": "Members",
       "tags": [
         "Members",
         "Teams"
-      ]
+      ],
+      "name": "Members"
     },
     {
-      "name": "Support",
       "tags": [
         "Support"
-      ]
+      ],
+      "name": "Support"
     },
     {
-      "name": "AI",
       "tags": [
         "Memory",
         "Channel"
-      ]
+      ],
+      "name": "AI"
     }
   ]
 }
