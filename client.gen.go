@@ -2281,7 +2281,7 @@ type PublicKubernetesClusterDto struct {
 	// ActiveChange The change running on the cluster, when state is SCALING.
 	ActiveChange *string `json:"activeChange,omitempty"`
 
-	// ApiServerEndpoint The API server address; absent until the cluster has one.
+	// ApiServerEndpoint The API server's private address, reachable over a Managed VPN; the kubeconfig names the public hostname. Absent until the cluster has one.
 	ApiServerEndpoint *string `json:"apiServerEndpoint,omitempty"`
 
 	// CreatedAt Creation timestamp (ISO 8601 UTC).
@@ -5352,7 +5352,7 @@ type ClientInterface interface {
 
 	// UpdateMemberRoleWithBody Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -5361,7 +5361,7 @@ type ClientInterface interface {
 
 	// UpdateMemberRole Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -8631,7 +8631,7 @@ func (c *Gen) ResendMemberInvitation(ctx context.Context, userId string, reqEdit
 
 // UpdateMemberRoleWithBody Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes any type of body and a specified content type.
 //
@@ -8650,7 +8650,7 @@ func (c *Gen) UpdateMemberRoleWithBody(ctx context.Context, userId string, conte
 
 // UpdateMemberRole Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -22842,7 +22842,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMemberRoleWithBodyWithResponse Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -22851,7 +22851,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateMemberRoleWithResponse Change a member's role
 	//
-	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+	// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -31097,6 +31097,8 @@ type CreateMemberResponse struct {
 	ApplicationproblemJSON401 *ProblemDetail
 	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
 	ApplicationproblemJSON403 *ProblemDetail
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ProblemDetail
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *ProblemDetail
 	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
@@ -31123,6 +31125,11 @@ func (r CreateMemberResponse) GetApplicationproblemJSON401() *ProblemDetail {
 // GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
 func (r CreateMemberResponse) GetApplicationproblemJSON403() *ProblemDetail {
 	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateMemberResponse) GetApplicationproblemJSON409() *ProblemDetail {
+	return r.ApplicationproblemJSON409
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -31415,6 +31422,8 @@ type UpdateMemberRoleResponse struct {
 	ApplicationproblemJSON403 *ProblemDetail
 	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
 	ApplicationproblemJSON404 *ProblemDetail
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *ProblemDetail
 	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
 	ApplicationproblemJSON429 *ProblemDetail
 	// ApplicationproblemJSON500 the response for an HTTP 500 `application/problem+json` response
@@ -31439,6 +31448,11 @@ func (r UpdateMemberRoleResponse) GetApplicationproblemJSON403() *ProblemDetail 
 // GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
 func (r UpdateMemberRoleResponse) GetApplicationproblemJSON404() *ProblemDetail {
 	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r UpdateMemberRoleResponse) GetApplicationproblemJSON409() *ProblemDetail {
+	return r.ApplicationproblemJSON409
 }
 
 // GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
@@ -43381,7 +43395,7 @@ func (c *ClientWithResponses) ResendMemberInvitationWithResponse(ctx context.Con
 
 // UpdateMemberRoleWithBodyWithResponse Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -43396,7 +43410,7 @@ func (c *ClientWithResponses) UpdateMemberRoleWithBodyWithResponse(ctx context.C
 
 // UpdateMemberRoleWithResponse Change a member's role
 //
-// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
+// `operator`, `admin`, `billing` or `viewer`; only an owner may change a role to or from `billing`. Valid for a pending invitee too, whose role is set before they ever sign in. `owner` is refused, and an owner's role cannot be changed here either: ownership cannot be transferred through this API. 409 means the role was not changed; `detail` says why. Requires protected:team — the backend requires a recent second factor for a session and the matching scope for a token.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -51513,6 +51527,13 @@ func ParseCreateMemberResponse(rsp *http.Response) (*CreateMemberResponse, error
 		}
 		response.ApplicationproblemJSON403 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest ProblemDetail
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -51782,6 +51803,13 @@ func ParseUpdateMemberRoleResponse(rsp *http.Response) (*UpdateMemberRoleRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest ProblemDetail
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
 		var dest ProblemDetail
